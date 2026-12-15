@@ -30,6 +30,7 @@ final class App
                 require $file;
             }
         });
+        require_once $this->basePath . '/includes/flash.php';
 
         $this->router = new Router();
         $routes = require $this->basePath . '/routes/web.php';

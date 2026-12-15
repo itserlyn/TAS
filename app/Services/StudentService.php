@@ -37,12 +37,23 @@ final class StudentService
 
     public function create(int $teacherId, int $sectionId, array $input): array
     {
-        return $this->save(fn (array $student): bool => ($this->repositoryFactory)()->create($teacherId, $sectionId, $student), $input);
+        $repository = ($this->repositoryFactory)();
+        return $this->save(
+            fn (array $student): bool => $repository->create($teacherId, $sectionId, $student),
+            $input,
+            $repository
+        );
     }
 
     public function update(int $teacherId, int $sectionId, int $studentId, array $input): array
     {
-        return $this->save(fn (array $student): bool => ($this->repositoryFactory)()->update($teacherId, $sectionId, $studentId, $student), $input);
+        $repository = ($this->repositoryFactory)();
+        return $this->save(
+            fn (array $student): bool => $repository->update($teacherId, $sectionId, $studentId, $student),
+            $input,
+            $repository,
+            $studentId
+        );
     }
 
     public function delete(int $teacherId, int $sectionId, int $studentId): ?bool
@@ -55,15 +66,30 @@ final class StudentService
         }
     }
 
-    private function save(Closure $persist, array $input): array
+    private function save(
+        Closure $persist,
+        array $input,
+        StudentRepository $repository,
+        ?int $excludeStudentId = null
+    ): array
     {
         $student = [];
         foreach (['first_name', 'middle_name', 'last_name', 'sex', 'age', 'contact_number'] as $field) {
             $value = $input[$field] ?? '';
             $student[$field] = is_string($value) ? trim($value) : '';
         }
+        $studentLrn = $input['student_lrn'] ?? '';
+        $student['student_lrn'] = is_string($studentLrn) ? trim($studentLrn) : '';
 
         $errors = [];
+        if ($student['student_lrn'] === '') {
+            $errors['student_lrn'][] = 'Student ID / LRN is required.';
+        } elseif ($this->length($student['student_lrn']) > 50) {
+            $errors['student_lrn'][] = 'Student ID / LRN must be 50 characters or fewer.';
+        } elseif (preg_match('/\A[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\z/', $student['student_lrn']) !== 1) {
+            $errors['student_lrn'][] = 'Use letters and numbers, with single hyphens between groups.';
+        }
+
         foreach (['first_name' => 100, 'middle_name' => 100, 'last_name' => 100, 'contact_number' => 20] as $field => $limit) {
             if ($field !== 'middle_name' && $student[$field] === '') {
                 $errors[$field][] = ucfirst(str_replace('_', ' ', $field)) . ' is required.';
@@ -93,10 +119,24 @@ final class StudentService
         }
 
         try {
+            if ($repository->studentLrnExists($student['student_lrn'], $excludeStudentId)) {
+                return ['errors' => ['student_lrn' => ['A student with this Student ID / LRN already exists.']]];
+            }
+
             if (!$persist($student)) {
                 return ['errors' => ['_form' => ['We could not find this student or section. Refresh and try again.']]];
             }
-        } catch (PDOException | RuntimeException $exception) {
+        } catch (PDOException $exception) {
+            if (
+                (int) ($exception->errorInfo[1] ?? 0) === 1062
+                && str_contains($exception->getMessage(), 'uq_students_lrn')
+            ) {
+                return ['errors' => ['student_lrn' => ['A student with this Student ID / LRN already exists.']]];
+            }
+
+            error_log('Student save failed: ' . $exception->getMessage());
+            return ['errors' => ['_form' => ['We could not save the student right now. Please try again.']]];
+        } catch (RuntimeException $exception) {
             error_log('Student save failed: ' . $exception->getMessage());
             return ['errors' => ['_form' => ['We could not save the student right now. Please try again.']]];
         }

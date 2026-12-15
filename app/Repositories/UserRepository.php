@@ -29,6 +29,20 @@ final class UserRepository
         return is_array($user) ? $user : null;
     }
 
+    public function findById(int $userId): ?array
+    {
+        $statement = $this->connection->prepare(
+            'SELECT id, role, status
+             FROM users
+             WHERE id = :user_id
+             LIMIT 1'
+        );
+        $statement->execute(['user_id' => $userId]);
+        $user = $statement->fetch();
+
+        return is_array($user) ? $user : null;
+    }
+
     public function createTeacher(array $attributes): int
     {
         $statement = $this->connection->prepare(

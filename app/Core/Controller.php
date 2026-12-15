@@ -45,6 +45,24 @@ abstract class Controller
 
     protected function flash(string $key, mixed $value): void
     {
+        if ($key === 'messages' && is_array($value)) {
+            foreach ($value as $message) {
+                if (!is_array($message) || !isset($message['type'], $message['text'])) {
+                    continue;
+                }
+
+                $type = match ($message['type']) {
+                    'danger' => 'error',
+                    'success', 'error', 'warning', 'info' => $message['type'],
+                    default => null,
+                };
+                if ($type !== null && is_string($message['text'])) {
+                    \set_flash($type, $message['text']);
+                }
+            }
+            return;
+        }
+
         Session::flash($key, $value);
     }
 

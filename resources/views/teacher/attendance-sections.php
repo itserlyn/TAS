@@ -7,12 +7,20 @@ use App\Core\View;
 $pageTitle = 'Attendance';
 $activePage = 'attendance';
 $sections = $sections ?? [];
+$attendanceLocked = (bool) ($attendanceLocked ?? false);
 ?>
 <div>
     <p class="text-xs font-semibold uppercase tracking-wide text-blue-600"><?= escape(date('l, F j, Y')) ?></p>
     <h1 class="page-heading mt-1">Attendance</h1>
     <p class="page-description">Choose a section to review or update today's student records.</p>
 </div>
+<?php if ($attendanceLocked): ?>
+    <section class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+        <p class="font-semibold">Attendance is locked until you read all announcements.</p>
+        <p class="mt-1">Mark every announcement as read before recording or changing attendance.</p>
+        <a class="mt-2 inline-flex font-semibold text-amber-950 underline hover:text-amber-700" href="<?= escape(url('/teacher/announcements')) ?>">Go to Announcements</a>
+    </section>
+<?php endif; ?>
 <?php if ($sections === []): ?>
     <div class="mt-7"><?= View::component('empty-state', ['title' => 'No sections yet', 'message' => 'Create a section before managing student attendance.']) ?></div>
 <?php else: ?>

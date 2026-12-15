@@ -133,7 +133,8 @@ final class TeacherDashboardRepository
     public function getStudents(int $teacherId, int $sectionId): array
     {
         $statement = $this->connection->prepare(
-            'SELECT students.id, students.first_name, students.middle_name, students.last_name,
+            'SELECT students.id, students.student_lrn,
+                    students.first_name, students.middle_name, students.last_name,
                     students.sex, students.age, students.contact_number,
                     attendance.status AS attendance_status
              FROM students
@@ -160,6 +161,47 @@ final class TeacherDashboardRepository
              INNER JOIN users ON users.id = announcements.created_by
              ORDER BY announcements.created_at DESC'
         )->fetchAll();
+    }
+
+    public function getTeacherAnnouncements(int $teacherId): array
+    {
+        $statement = $this->connection->prepare(
+            'SELECT announcements.id, announcements.title, announcements.message,
+                    announcements.created_at, users.first_name, users.last_name,
+                    announcement_reads.read_at,
+                    (announcement_reads.id IS NOT NULL) AS is_read
+             FROM announcements
+             INNER JOIN users ON users.id = announcements.created_by
+             LEFT JOIN announcement_reads
+                ON announcement_reads.announcement_id = announcements.id
+                AND announcement_reads.teacher_id = :teacher_id
+             ORDER BY announcements.created_at DESC'
+        );
+        $statement->execute(['teacher_id' => $teacherId]);
+
+        return $statement->fetchAll();
+    }
+
+    public function markAnnouncementRead(int $teacherId, int $announcementId): string
+    {
+        $announcementStatement = $this->connection->prepare(
+            'SELECT id FROM announcements WHERE id = :announcement_id LIMIT 1'
+        );
+        $announcementStatement->execute(['announcement_id' => $announcementId]);
+        if ($announcementStatement->fetchColumn() === false) {
+            return 'not_found';
+        }
+
+        $readStatement = $this->connection->prepare(
+            'INSERT IGNORE INTO announcement_reads (announcement_id, teacher_id)
+             VALUES (:announcement_id, :teacher_id)'
+        );
+        $readStatement->execute([
+            'announcement_id' => $announcementId,
+            'teacher_id' => $teacherId,
+        ]);
+
+        return 'marked';
     }
 
 }

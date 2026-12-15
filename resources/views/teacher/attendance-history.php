@@ -14,7 +14,8 @@ $records = $records ?? [];
 </div>
 
 <section class="surface-card mt-4 p-4">
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div><p class="info-label">Student ID / LRN</p><p class="mt-1 break-all text-sm font-semibold text-slate-800"><?= escape(trim((string) ($student['student_lrn'] ?? '')) ?: 'Not assigned') ?></p></div>
         <div><p class="info-label">Subject</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape($student['subject']) ?></p></div>
         <div><p class="info-label">Class schedule</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape(str_replace(',', ', ', $student['day_of_week'])) ?> · <?= escape(substr($student['start_time'], 0, 5)) ?>–<?= escape(substr($student['end_time'], 0, 5)) ?></p></div>
         <div><p class="info-label">Class duration</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape(date('M j, Y', strtotime($student['start_date']))) ?> – <?= escape(date('M j, Y', strtotime($student['end_date']))) ?></p></div>
@@ -29,7 +30,7 @@ $records = $records ?? [];
     <?php if ($records === []): ?>
         <div class="p-6 text-sm text-slate-500">No attendance records have been saved for this student.</div>
     <?php else: ?>
-        <div class="overflow-x-auto">
+        <div class="table-scroll overflow-x-auto">
             <table class="compact-table min-w-[560px]">
                 <thead class="table-head">
                     <tr>

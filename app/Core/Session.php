@@ -50,12 +50,9 @@ final class Session
     {
         self::start();
         $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $parameters = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $parameters['path'], $parameters['domain'], $parameters['secure'], $parameters['httponly']);
-        }
-
-        session_destroy();
+        session_regenerate_id(true);
+        $_SESSION['_flash_current'] = [];
+        $_SESSION['_flash_next'] = [];
     }
 
     public static function user(): ?array
@@ -76,10 +73,29 @@ final class Session
         $_SESSION['_flash_next'][$key] = $value;
     }
 
+    public static function flashAppend(string $key, mixed $value): void
+    {
+        self::start();
+        $values = $_SESSION['_flash_next'][$key] ?? [];
+        if (!is_array($values)) {
+            $values = [$values];
+        }
+        $values[] = $value;
+        $_SESSION['_flash_next'][$key] = $values;
+    }
+
     public static function flashed(string $key, mixed $default = null): mixed
     {
         self::start();
         return $_SESSION['_flash_current'][$key] ?? $default;
+    }
+
+    public static function pullFlashed(string $key, mixed $default = null): mixed
+    {
+        self::start();
+        $value = $_SESSION['_flash_current'][$key] ?? $default;
+        unset($_SESSION['_flash_current'][$key]);
+        return $value;
     }
 
     public static function old(string $key, mixed $default = ''): mixed

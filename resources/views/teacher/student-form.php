@@ -8,6 +8,7 @@ $errors = $errors ?? [];
 $isEditing = isset($student['id']);
 $basePath = '/teacher/sections/' . $section['id'] . '/students';
 $fields = [
+    'student_lrn' => 'Student ID / LRN',
     'first_name' => 'First Name',
     'middle_name' => 'Middle Name (Optional)',
     'last_name' => 'Last Name',
@@ -25,6 +26,25 @@ $fieldError = static fn (string $field): string => isset($errors[$field][0]) ? (
         <?php if ($isEditing): ?><input type="hidden" name="_method" value="PUT"><?php endif; ?>
         <?php if (isset($errors['_form'][0])): ?><div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert"><?= escape($errors['_form'][0]) ?></div><?php endif; ?>
         <div class="grid gap-5 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+                <label class="field-label" for="student_lrn"><?= escape($fields['student_lrn']) ?></label>
+                <input
+                    class="field-control <?= $fieldError('student_lrn') !== '' ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : '' ?>"
+                    id="student_lrn"
+                    name="student_lrn"
+                    type="text"
+                    value="<?= escape(old('student_lrn', $student['student_lrn'] ?? '')) ?>"
+                    maxlength="50"
+                    pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*"
+                    title="Use letters and numbers, with single hyphens between groups."
+                    autocomplete="off"
+                    required
+                    data-student-lrn
+                    aria-invalid="<?= $fieldError('student_lrn') !== '' ? 'true' : 'false' ?>"
+                    <?= $fieldError('student_lrn') !== '' ? 'aria-describedby="student_lrn-error"' : '' ?>
+                >
+                <?php if ($fieldError('student_lrn') !== ''): ?><p class="mt-1.5 text-xs text-red-600" id="student_lrn-error"><?= escape($fieldError('student_lrn')) ?></p><?php endif; ?>
+            </div>
             <?php foreach (['first_name', 'middle_name', 'last_name'] as $field): ?>
                 <div>
                     <label class="field-label" for="<?= escape($field) ?>"><?= escape($fields[$field]) ?></label>

@@ -25,19 +25,19 @@ $teachers = $teachers ?? [];
 <section class="surface-card mt-6 overflow-hidden">
     <div class="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div><h2 class="font-[Manrope] text-base font-bold text-slate-900">Teacher accounts</h2><p class="mt-1 text-xs text-slate-500">Account details and status</p></div>
-        <div class="flex gap-2"><label class="relative"><span class="sr-only">Search teachers</span><input class="field-control py-2" type="search" placeholder="Search teachers…" data-filter-input="teacherRows"></label><a class="btn-secondary py-2" href="<?= escape(url('/admin/teachers')) ?>">View all</a></div>
+        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row"><label class="relative block w-full sm:max-w-xs"><span class="sr-only">Search teachers</span><input class="field-control" type="search" placeholder="Search teachers…" data-filter-input="teacherRows"></label><a class="btn-secondary w-full sm:w-auto" href="<?= escape(url('/admin/teachers')) ?>">View all</a></div>
     </div>
     <?php if ($teachers === []): ?>
         <div class="p-8"><?= View::component('empty-state', ['title' => 'No teacher accounts', 'message' => 'Teacher accounts will appear here after teachers register.']) ?></div>
     <?php else: ?>
-        <div class="overflow-x-auto"><table class="w-full min-w-[650px] text-left"><thead class="table-head"><tr><th class="px-5 py-3">Teacher</th><th class="px-5 py-3">Email</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Action</th></tr></thead><tbody id="teacherRows">
+        <div class="table-scroll overflow-x-auto"><table class="w-full min-w-[650px] text-left"><thead class="table-head"><tr><th class="px-5 py-3">Teacher</th><th class="px-5 py-3">Email</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Action</th></tr></thead><tbody id="teacherRows">
             <?php foreach ($teachers as $teacher): ?>
                 <?php $teacherName = trim($teacher['first_name'] . ' ' . ($teacher['middle_name'] ?? '') . ' ' . $teacher['last_name']); ?>
                 <tr class="table-row" data-filter-text="<?= escape($teacherName . ' ' . $teacher['email']) ?>">
                     <td class="table-cell font-semibold text-slate-800"><?= escape($teacherName) ?></td>
                     <td class="table-cell"><?= escape($teacher['email']) ?></td>
                     <td class="table-cell"><?= escape(ucfirst($teacher['status'])) ?></td>
-                    <td class="table-cell text-right"><a class="font-semibold text-blue-600" href="<?= escape(url('/admin/teachers/' . $teacher['id'])) ?>">View</a></td>
+                    <td class="table-cell text-right"><a class="inline-flex min-h-11 items-center px-2 font-semibold text-blue-600" href="<?= escape(url('/admin/teachers/' . $teacher['id'])) ?>">View</a></td>
                 </tr>
             <?php endforeach; ?>
         </tbody></table></div>

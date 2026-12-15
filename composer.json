@@ -1,0 +1,9 @@
+{
+  "name": "rioabigail/tas",
+  "description": "Teacher Attendance Tracking System",
+  "type": "project",
+  "require": {
+    "php": ">=8.1",
+    "phpmailer/phpmailer": "^7.0"
+  }
+}

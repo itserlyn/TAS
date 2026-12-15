@@ -48,6 +48,7 @@ final class StudentController extends Controller
             'section' => $section,
             'students' => $students,
             'attendanceSummary' => $this->attendance->getTodaySummary($teacherId, $sectionId),
+            'attendanceLocked' => $this->attendance->hasUnreadAnnouncements($teacherId),
         ], 'layouts/teacher');
     }
 
@@ -78,7 +79,7 @@ final class StudentController extends Controller
             return $this->formError('/teacher/sections/' . $sectionId . '/students/create', $input, $result['errors']);
         }
 
-        Session::flash('messages', [['type' => 'success', 'text' => 'Student added successfully.']]);
+        set_flash('success', 'Student added successfully.');
         return $this->redirect('/teacher/sections/' . $sectionId);
     }
 
@@ -114,7 +115,7 @@ final class StudentController extends Controller
             return $this->formError('/teacher/sections/' . $sectionId . '/students/' . $studentId . '/edit', $input, $result['errors']);
         }
 
-        Session::flash('messages', [['type' => 'success', 'text' => 'Student updated successfully.']]);
+        set_flash('success', 'Student updated successfully.');
         return $this->redirect('/teacher/sections/' . $sectionId);
     }
 
@@ -127,16 +128,24 @@ final class StudentController extends Controller
             return $this->notFound('Student not found');
         }
 
+        if ($this->students->getStudent($teacherId, $sectionId, $studentId) === null) {
+            return $this->notFound('Student not found');
+        }
+        if ($this->attendance->hasUnreadAnnouncements($teacherId)) {
+            set_flash('warning', 'This student cannot be deleted until all announcements are marked as read, to protect existing attendance records.');
+            return $this->redirect('/teacher/sections/' . $sectionId);
+        }
+
         $deleted = $this->students->delete($teacherId, $sectionId, $studentId);
         if ($deleted === null) {
-            Session::flash('messages', [['type' => 'error', 'text' => 'Unable to delete the student. Please try again.']]);
+            set_flash('error', 'Unable to delete the student. Please try again.');
             return $this->redirect('/teacher/sections/' . $sectionId);
         }
         if (!$deleted) {
             return $this->notFound('Student not found');
         }
 
-        Session::flash('messages', [['type' => 'success', 'text' => 'Student deleted successfully.']]);
+        set_flash('success', 'Student deleted successfully.');
         return $this->redirect('/teacher/sections/' . $sectionId);
     }
 
@@ -154,7 +163,7 @@ final class StudentController extends Controller
     private function studentInput(Request $request): array
     {
         $input = [];
-        foreach (['first_name', 'middle_name', 'last_name', 'sex', 'age', 'contact_number'] as $field) {
+        foreach (['student_lrn', 'first_name', 'middle_name', 'last_name', 'sex', 'age', 'contact_number'] as $field) {
             $input[$field] = $request->input($field);
         }
 
@@ -169,8 +178,10 @@ final class StudentController extends Controller
         }
 
         if (isset($errors['_form'])) {
-            Session::flash('messages', [['type' => 'danger', 'text' => $errors['_form'][0]]]);
+            set_flash('error', $errors['_form'][0]);
             unset($errors['_form']);
+        } else {
+            set_flash('error', 'Student details were not saved. Review the highlighted fields and try again.');
         }
         Session::flash('errors', $errors);
         Session::flash('old', $oldInput);

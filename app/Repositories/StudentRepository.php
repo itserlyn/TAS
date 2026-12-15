@@ -34,7 +34,8 @@ final class StudentRepository
     public function getStudents(int $teacherId, int $sectionId): array
     {
         $statement = $this->connection->prepare(
-            'SELECT students.id, students.section_id, students.first_name, students.middle_name,
+            'SELECT students.id, students.section_id, students.student_lrn,
+                    students.first_name, students.middle_name,
                     students.last_name, students.sex, students.age, students.contact_number,
                     attendance.status AS attendance_status,
                     (
@@ -64,7 +65,8 @@ final class StudentRepository
     public function getStudent(int $teacherId, int $sectionId, int $studentId): ?array
     {
         $statement = $this->connection->prepare(
-            'SELECT students.id, students.section_id, students.first_name, students.middle_name,
+            'SELECT students.id, students.section_id, students.student_lrn,
+                    students.first_name, students.middle_name,
                     students.last_name, students.sex, students.age, students.contact_number
              FROM students
              INNER JOIN sections ON sections.id = students.section_id
@@ -83,17 +85,38 @@ final class StudentRepository
         return is_array($student) ? $student : null;
     }
 
+    public function studentLrnExists(string $studentLrn, ?int $excludeStudentId = null): bool
+    {
+        $sql = 'SELECT EXISTS (
+                    SELECT 1
+                    FROM students
+                    WHERE student_lrn = :student_lrn';
+        $parameters = ['student_lrn' => $studentLrn];
+        if ($excludeStudentId !== null) {
+            $sql .= ' AND id <> :exclude_student_id';
+            $parameters['exclude_student_id'] = $excludeStudentId;
+        }
+        $sql .= ' LIMIT 1
+                )';
+
+        $statement = $this->connection->prepare($sql);
+        $statement->execute($parameters);
+
+        return (int) $statement->fetchColumn() === 1;
+    }
+
     public function create(int $teacherId, int $sectionId, array $student): bool
     {
         $statement = $this->connection->prepare(
             'INSERT INTO students (
-                section_id, first_name, middle_name, last_name, sex, age, contact_number
+                section_id, student_lrn, first_name, middle_name, last_name, sex, age, contact_number
              )
-             SELECT sections.id, :first_name, :middle_name, :last_name, :sex, :age, :contact_number
+             SELECT sections.id, :student_lrn, :first_name, :middle_name, :last_name, :sex, :age, :contact_number
              FROM sections
              WHERE sections.id = :section_id AND sections.teacher_id = :teacher_id'
         );
         $statement->execute([
+            'student_lrn' => $student['student_lrn'],
             'first_name' => $student['first_name'],
             'middle_name' => $student['middle_name'] !== '' ? $student['middle_name'] : null,
             'last_name' => $student['last_name'],
@@ -113,6 +136,7 @@ final class StudentRepository
             'UPDATE students
              INNER JOIN sections ON sections.id = students.section_id
              SET students.first_name = :first_name,
+                 students.student_lrn = :student_lrn,
                  students.middle_name = :middle_name,
                  students.last_name = :last_name,
                  students.sex = :sex,
@@ -123,6 +147,7 @@ final class StudentRepository
                AND sections.teacher_id = :teacher_id'
         );
         $statement->execute([
+            'student_lrn' => $student['student_lrn'],
             'first_name' => $student['first_name'],
             'middle_name' => $student['middle_name'] !== '' ? $student['middle_name'] : null,
             'last_name' => $student['last_name'],

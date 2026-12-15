@@ -41,10 +41,10 @@ final class SectionController extends Controller
             $oldInput = $this->oldInput($input);
 
             if (isset($errors['_form'])) {
-                Session::flash('messages', [
-                    ['type' => 'danger', 'text' => $errors['_form'][0]],
-                ]);
+                set_flash('error', $errors['_form'][0]);
                 unset($errors['_form']);
+            } else {
+                set_flash('error', 'Section was not created. Review the highlighted fields and try again.');
             }
             Session::flash('errors', $errors);
             Session::flash('old', $oldInput);
@@ -52,9 +52,7 @@ final class SectionController extends Controller
             return $this->redirect('/teacher/sections/create');
         }
 
-        Session::flash('messages', [
-            ['type' => 'success', 'text' => 'Section created successfully.'],
-        ]);
+        set_flash('success', 'Schedule created successfully.');
 
         return $this->redirect('/teacher/dashboard');
     }
@@ -89,10 +87,10 @@ final class SectionController extends Controller
         if ($result['errors'] !== []) {
             $oldInput = $this->oldInput($input);
             if (isset($result['errors']['_form'])) {
-                Session::flash('messages', [
-                    ['type' => 'danger', 'text' => $result['errors']['_form'][0]],
-                ]);
+                set_flash('error', $result['errors']['_form'][0]);
                 unset($result['errors']['_form']);
+            } else {
+                set_flash('error', 'Schedule was not updated. Review the highlighted fields and try again.');
             }
             Session::flash('errors', $result['errors']);
             Session::flash('old', $oldInput);
@@ -100,9 +98,7 @@ final class SectionController extends Controller
             return $this->redirect('/teacher/sections/' . $sectionId . '/edit');
         }
 
-        Session::flash('messages', [
-            ['type' => 'success', 'text' => 'Section updated successfully.'],
-        ]);
+        set_flash('success', 'Schedule updated successfully.');
 
         return $this->redirect('/teacher/sections/' . $sectionId);
     }

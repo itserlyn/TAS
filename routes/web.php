@@ -107,6 +107,10 @@ return static function (Router $router): void {
     $router->get('/teacher/students/{student}/attendance/history', static fn (Request $request): Response => (new AttendanceController(
         new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
     ))->history($request), $teacher, 'teacher.attendance.student.history');
+    $router->get('/teacher/summary/pdf', static fn (Request $request): Response => (new TeacherPagesController(
+        new TeacherDashboardRepository(Database::getConnection()),
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
+    ))->monthlyPdf($request), $teacher, 'teacher.summary.pdf');
     $router->get('/teacher/attendance', static fn (Request $request): Response => (new TeacherPagesController(
         new TeacherDashboardRepository(Database::getConnection()),
         new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
@@ -119,6 +123,10 @@ return static function (Router $router): void {
         new TeacherDashboardRepository(Database::getConnection()),
         new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
     ))->announcements(), $teacher, 'teacher.announcements');
+    $router->post('/teacher/announcements/{announcement}/read', static fn (Request $request): Response => (new TeacherPagesController(
+        new TeacherDashboardRepository(Database::getConnection()),
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
+    ))->markAnnouncementRead($request), [...$teacher, ...$csrf], 'teacher.announcements.read');
     $router->get('/teacher/profile', static fn (): Response => (new TeacherPagesController(
         new TeacherDashboardRepository(Database::getConnection()),
         new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
@@ -136,6 +144,14 @@ return static function (Router $router): void {
         new AdminDashboardRepository(Database::getConnection()),
         new TeacherDashboardRepository(Database::getConnection())
     ))->teachers(), $admin, 'admin.teachers');
+    $router->post('/admin/teachers/{teacher}/status', static fn (Request $request): Response => (new AdminPagesController(
+        new AdminDashboardRepository(Database::getConnection()),
+        new TeacherDashboardRepository(Database::getConnection())
+    ))->setTeacherStatus($request), [...$admin, ...$csrf], 'admin.teachers.status');
+    $router->delete('/admin/teachers/{teacher}', static fn (Request $request): Response => (new AdminPagesController(
+        new AdminDashboardRepository(Database::getConnection()),
+        new TeacherDashboardRepository(Database::getConnection())
+    ))->deleteTeacher($request), [...$admin, ...$csrf], 'admin.teachers.delete');
     $router->get('/admin/teachers/{teacher}', static fn (Request $request): Response => (new AdminPagesController(
         new AdminDashboardRepository(Database::getConnection()),
         new TeacherDashboardRepository(Database::getConnection())

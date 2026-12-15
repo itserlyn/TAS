@@ -52,6 +52,7 @@ final class AuthController extends Controller
         ]);
 
         if ($errors !== []) {
+            set_flash('error', 'Please correct the highlighted fields and try again.');
             $this->validationErrors($errors, ['email' => $input['email']]);
             return $this->redirect('/login');
         }
@@ -62,10 +63,7 @@ final class AuthController extends Controller
             || $user['status'] !== 'active'
             || !password_verify($input['password'], $user['password'])
         ) {
-            $this->flash('messages', [[
-                'type' => 'danger',
-                'text' => 'The email or password is incorrect, or this account is inactive.',
-            ]]);
+            set_flash('error', 'The email or password is incorrect, or this account is inactive.');
             $this->flash('old', ['email' => $input['email']]);
             return $this->redirect('/login');
         }
@@ -76,6 +74,7 @@ final class AuthController extends Controller
             'name' => trim($user['first_name'] . ' ' . $user['last_name']),
             'email' => $user['email'],
         ]);
+        set_flash('success', 'Signed in successfully.');
 
         return $this->redirectForRole($user['role']);
     }
@@ -100,6 +99,7 @@ final class AuthController extends Controller
         ]);
 
         if ($errors !== []) {
+            set_flash('error', 'Please correct the highlighted fields and try again.');
             $this->validationErrors($errors, [
                 'first_name' => $input['first_name'],
                 'middle_name' => $input['middle_name'],
@@ -122,6 +122,7 @@ final class AuthController extends Controller
             ]);
         } catch (PDOException $exception) {
             if ($exception->getCode() === '23000' && (int) ($exception->errorInfo[1] ?? 0) === 1062) {
+                set_flash('error', 'An account with this email address already exists.');
                 $this->validationErrors(['email' => ['An account with this email address already exists.']], [
                     'first_name' => $input['first_name'],
                     'middle_name' => $input['middle_name'],
@@ -141,6 +142,7 @@ final class AuthController extends Controller
             'name' => trim($input['first_name'] . ' ' . $input['last_name']),
             'email' => $input['email'],
         ]);
+        set_flash('success', 'Your teacher account was created successfully.');
 
         return $this->redirect('/teacher/dashboard');
     }
@@ -148,6 +150,7 @@ final class AuthController extends Controller
     public function logout(): Response
     {
         Session::logout();
+        set_flash('success', 'You have been signed out successfully.');
         return Response::redirect(url('/'));
     }
 

@@ -31,6 +31,11 @@ final class AttendanceService
         return ($this->repositoryFactory)()->getTodaySummary($teacherId, $sectionId);
     }
 
+    public function hasUnreadAnnouncements(int $teacherId): bool
+    {
+        return ($this->repositoryFactory)()->hasUnreadAnnouncements($teacherId);
+    }
+
     public function addAbsenceMonitoring(array $students): array
     {
         foreach ($students as &$student) {
@@ -86,7 +91,8 @@ final class AttendanceService
         }
 
         try {
-            $saveStatus = ($this->repositoryFactory)()->saveToday($teacherId, $studentId, $status);
+            $repository = ($this->repositoryFactory)();
+            $saveStatus = $repository->saveToday($teacherId, $studentId, $status);
             if ($saveStatus !== 'saved') {
                 return ['status' => $saveStatus];
             }
@@ -101,7 +107,8 @@ final class AttendanceService
     public function deleteToday(int $teacherId, int $studentId): ?array
     {
         try {
-            $deleteStatus = ($this->repositoryFactory)()->deleteToday($teacherId, $studentId);
+            $repository = ($this->repositoryFactory)();
+            $deleteStatus = $repository->deleteToday($teacherId, $studentId);
             if ($deleteStatus !== 'deleted') {
                 return ['status' => $deleteStatus];
             }
@@ -153,12 +160,17 @@ final class AttendanceService
             $overallLate = (int) $student['overall_late_count'];
             $percentage = $recordedDays === 0
                 ? 0.0
-                : round((($present + $late) / $recordedDays) * 100, 1);
+                : round(($present / $recordedDays) * 100, 2);
             $monitor = $this->absenceMonitor($overallAbsences);
 
             $students[] = [
                 'id' => (int) $student['id'],
-                'name' => trim(preg_replace('/\s+/', ' ', $student['first_name'] . ' ' . ($student['middle_name'] ?? '') . ' ' . $student['last_name']) ?? ''),
+                'student_lrn' => $student['student_lrn'] ?? null,
+                'name' => trim(preg_replace(
+                    '/\s+/',
+                    ' ',
+                    $student['last_name'] . ', ' . $student['first_name'] . (($student['middle_name'] ?? '') !== '' ? ' ' . $student['middle_name'] : '')
+                ) ?? ''),
                 'scheduled_days' => $scheduledDays,
                 'recorded_days' => $recordedDays,
                 'present' => $present,
@@ -183,9 +195,11 @@ final class AttendanceService
             $summary['late'] += $late;
         }
 
-        $summary['attendance_percentage'] = $summary['recorded_days'] === 0
+        $studentCount = count($students);
+        $averagePercentage = $studentCount === 0
             ? 0.0
-            : round((($summary['present'] + $summary['late']) / $summary['recorded_days']) * 100, 1);
+            : round(array_sum(array_column($students, 'attendance_percentage')) / $studentCount, 2);
+        $summary['attendance_percentage'] = $averagePercentage;
 
         return [
             'section' => $report['section'],

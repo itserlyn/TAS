@@ -4,6 +4,100 @@
 let pendingConfirmation = null;
 let activeStudentDeleteTrigger = null;
 
+const toastTones = {
+    success: ['border-green-200 bg-white text-green-900', 'bg-green-50 text-green-700', '✓'],
+    error: ['border-red-200 bg-white text-red-900', 'bg-red-50 text-red-700', '!'],
+    warning: ['border-amber-200 bg-white text-amber-900', 'bg-amber-50 text-amber-700', '!'],
+    info: ['border-blue-200 bg-white text-blue-900', 'bg-blue-50 text-blue-700', 'i'],
+};
+
+function removeToast(toast) {
+    if (!(toast instanceof HTMLElement) || toast.dataset.closing === 'true') {
+        return;
+    }
+
+    toast.dataset.closing = 'true';
+    window.clearTimeout(Number(toast.dataset.toastTimer));
+    toast.classList.add('toast-leaving');
+    window.setTimeout(() => toast.remove(), 220);
+}
+
+function initializeToast(toast, duration = null) {
+    const lifetime = duration ?? (toast.getAttribute('role') === 'alert' ? 8000 : 5000);
+    const scheduleRemoval = () => {
+        window.clearTimeout(Number(toast.dataset.toastTimer));
+        toast.dataset.toastTimer = String(window.setTimeout(() => removeToast(toast), lifetime));
+    };
+
+    toast.addEventListener('mouseenter', () => window.clearTimeout(Number(toast.dataset.toastTimer)));
+    toast.addEventListener('mouseleave', scheduleRemoval);
+    toast.addEventListener('focusin', () => window.clearTimeout(Number(toast.dataset.toastTimer)));
+    toast.addEventListener('focusout', (event) => {
+        if (!(event.relatedTarget instanceof Node) || !toast.contains(event.relatedTarget)) {
+            scheduleRemoval();
+        }
+    });
+    scheduleRemoval();
+}
+
+function showToast(type, message) {
+    const safeType = Object.prototype.hasOwnProperty.call(toastTones, type) ? type : 'info';
+    const [tone, iconTone, icon] = toastTones[safeType];
+    let container = document.querySelector('[data-toast-container]');
+    if (!container) {
+        container = document.createElement('div');
+        container.className = 'pointer-events-none fixed right-4 top-4 z-[100] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3';
+        container.dataset.toastContainer = '';
+        container.setAttribute('role', 'region');
+        container.setAttribute('aria-label', 'Notifications');
+        document.body.append(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `toast-card pointer-events-auto flex items-start gap-3 rounded-2xl border p-4 shadow-xl ${tone}`;
+    toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
+    toast.setAttribute('aria-live', safeType === 'error' ? 'assertive' : 'polite');
+    toast.setAttribute('aria-atomic', 'true');
+    toast.dataset.toast = '';
+
+    const iconElement = document.createElement('span');
+    iconElement.className = `grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${iconTone}`;
+    iconElement.setAttribute('aria-hidden', 'true');
+    iconElement.textContent = icon;
+
+    const text = document.createElement('p');
+    text.className = 'flex-1 pt-1 text-sm font-medium';
+    text.textContent = String(message ?? '');
+
+    const close = document.createElement('button');
+    close.className = 'btn-ghost -mr-2 -mt-2 min-h-11 min-w-11 px-2 text-lg';
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Dismiss notification');
+    close.dataset.toastDismiss = '';
+    close.textContent = '×';
+
+    toast.append(iconElement, text, close);
+    container.append(toast);
+    initializeToast(toast);
+}
+
+window.showToast = showToast;
+document.querySelectorAll('[data-toast]').forEach((toast) => initializeToast(toast));
+
+function setSidebarOpen(isOpen) {
+    const sidebar = document.querySelector('#appSidebar');
+    const backdrop = document.querySelector('#sidebarBackdrop');
+    const toggle = document.querySelector('[data-sidebar-toggle]');
+    if (!sidebar || !backdrop || !toggle) {
+        return;
+    }
+
+    sidebar.classList.toggle('-translate-x-full', !isOpen);
+    backdrop.classList.toggle('hidden', !isOpen);
+    toggle.setAttribute('aria-expanded', String(isOpen));
+    toggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+}
+
 function requestConfirmation(message, onConfirm) {
     const dialog = document.querySelector('[data-global-confirmation]');
     if (!(dialog instanceof HTMLDialogElement)) {
@@ -29,15 +123,15 @@ document.addEventListener('click', (event) => {
 
     const sidebarToggle = target.closest('[data-sidebar-toggle]');
     if (sidebarToggle) {
-        const sidebar = document.querySelector('#appSidebar');
-        const backdrop = document.querySelector('#sidebarBackdrop');
-        sidebar?.classList.toggle('-translate-x-full');
-        backdrop?.classList.toggle('hidden');
+        setSidebarOpen(sidebarToggle.getAttribute('aria-expanded') !== 'true');
     }
 
     if (target.closest('[data-sidebar-close]')) {
-        document.querySelector('#appSidebar')?.classList.add('-translate-x-full');
-        document.querySelector('#sidebarBackdrop')?.classList.add('hidden');
+        setSidebarOpen(false);
+    }
+
+    if (target.closest('#appSidebar a')) {
+        setSidebarOpen(false);
     }
 
     const menuToggle = target.closest('[data-mobile-menu-toggle]');
@@ -54,7 +148,10 @@ document.addEventListener('click', (event) => {
 
     const toastClose = target.closest('[data-toast-dismiss]');
     if (toastClose) {
-        toastClose.closest('[data-toast]')?.remove();
+        const toast = toastClose.closest('[data-toast]');
+        if (toast instanceof HTMLElement) {
+            removeToast(toast);
+        }
     }
 
     const dialogClose = target.closest('[data-dialog-close]');
@@ -185,6 +282,12 @@ document.addEventListener('click', (event) => {
     }
 });
 
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.querySelector('#appSidebar') && window.innerWidth < 1024) {
+        setSidebarOpen(false);
+    }
+});
+
 document.querySelector('#deleteStudentDialog')?.addEventListener('close', () => {
     activeStudentDeleteTrigger?.focus();
     activeStudentDeleteTrigger = null;
@@ -206,6 +309,20 @@ document.addEventListener('input', (event) => {
         const text = (item.getAttribute('data-filter-text') || '').toLocaleLowerCase();
         item.classList.toggle('hidden', query !== '' && !text.includes(query));
     });
+});
+
+document.addEventListener('input', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.matches('[data-student-lrn]')) {
+        return;
+    }
+
+    target.value = target.value.trim();
+    target.setCustomValidity(
+        target.value !== '' && !/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(target.value)
+            ? 'Use letters and numbers, with single hyphens between groups.'
+            : ''
+    );
 });
 
 document.addEventListener('input', (event) => {

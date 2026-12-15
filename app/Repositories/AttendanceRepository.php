@@ -18,7 +18,8 @@ final class AttendanceRepository
     public function getStudentToday(int $teacherId, int $studentId): ?array
     {
         $statement = $this->connection->prepare(
-            'SELECT students.id, students.section_id, students.first_name, students.middle_name,
+            'SELECT students.id, students.section_id, students.student_lrn,
+                    students.first_name, students.middle_name,
                     students.last_name, students.sex, students.age, students.contact_number,
                     sections.grade_level, sections.section_name, sections.subject,
                     sections.day_of_week, sections.start_date, sections.end_date,
@@ -58,6 +59,11 @@ final class AttendanceRepository
     {
         $this->connection->beginTransaction();
         try {
+            if ($this->hasUnreadAnnouncements($teacherId)) {
+                $this->connection->rollBack();
+                return 'unread_announcements';
+            }
+
             $ownedStudent = $this->connection->prepare(
                 'SELECT students.id, sections.id AS section_id,
                         CASE
@@ -126,23 +132,58 @@ final class AttendanceRepository
         return $summary;
     }
 
-    public function deleteToday(int $teacherId, int $studentId): string
+    public function hasUnreadAnnouncements(int $teacherId): bool
     {
         $statement = $this->connection->prepare(
-            'DELETE attendance
-             FROM attendance
-             INNER JOIN students ON students.id = attendance.student_id
-             INNER JOIN sections ON sections.id = attendance.section_id
-             WHERE attendance.student_id = :student_id
-               AND attendance.attendance_date = CURRENT_DATE()
-               AND sections.teacher_id = :teacher_id'
+            'SELECT EXISTS (
+                SELECT 1
+                FROM announcements
+                WHERE NOT EXISTS (
+                    SELECT 1
+                    FROM announcement_reads
+                    WHERE announcement_reads.announcement_id = announcements.id
+                      AND announcement_reads.teacher_id = :teacher_id
+                )
+                LIMIT 1
+             )'
         );
-        $statement->execute([
-            'student_id' => $studentId,
-            'teacher_id' => $teacherId,
-        ]);
+        $statement->execute(['teacher_id' => $teacherId]);
 
-        return $statement->rowCount() === 1 ? 'deleted' : 'not_found';
+        return (int) $statement->fetchColumn() === 1;
+    }
+
+    public function deleteToday(int $teacherId, int $studentId): string
+    {
+        $this->connection->beginTransaction();
+        try {
+            if ($this->hasUnreadAnnouncements($teacherId)) {
+                $this->connection->rollBack();
+                return 'unread_announcements';
+            }
+
+            $statement = $this->connection->prepare(
+                'DELETE attendance
+                 FROM attendance
+                 INNER JOIN students ON students.id = attendance.student_id
+                 INNER JOIN sections ON sections.id = attendance.section_id
+                 WHERE attendance.student_id = :student_id
+                   AND attendance.attendance_date = CURRENT_DATE()
+                   AND sections.teacher_id = :teacher_id'
+            );
+            $statement->execute([
+                'student_id' => $studentId,
+                'teacher_id' => $teacherId,
+            ]);
+            $result = $statement->rowCount() === 1 ? 'deleted' : 'not_found';
+            $this->connection->commit();
+
+            return $result;
+        } catch (\Throwable $exception) {
+            if ($this->connection->inTransaction()) {
+                $this->connection->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     public function getMonthlyReport(int $teacherId, int $sectionId, string $monthStart, string $monthEnd): ?array
@@ -164,7 +205,8 @@ final class AttendanceRepository
         }
 
         $studentStatement = $this->connection->prepare(
-            'SELECT students.id, students.first_name, students.middle_name, students.last_name,
+            'SELECT students.id, students.student_lrn,
+                    students.first_name, students.middle_name, students.last_name,
                     COUNT(attendance.id) AS recorded_days,
                     SUM(attendance.status = \'Present\') AS present_count,
                     SUM(attendance.status = \'Absent\') AS absent_count,
@@ -211,11 +253,10 @@ final class AttendanceRepository
                 AND attendance.section_id = sections.id
                 AND attendance.attendance_date >= :month_start
                 AND attendance.attendance_date < :month_end
-                AND attendance.attendance_date BETWEEN sections.start_date AND sections.end_date
-                AND FIND_IN_SET(DAYNAME(attendance.attendance_date), sections.day_of_week) > 0
              WHERE sections.teacher_id = :teacher_id
                AND sections.id = :section_id
-             GROUP BY students.id, students.first_name, students.middle_name, students.last_name
+             GROUP BY students.id, students.student_lrn,
+                      students.first_name, students.middle_name, students.last_name
              ORDER BY students.last_name, students.first_name'
         );
         $studentStatement->execute([
@@ -234,7 +275,8 @@ final class AttendanceRepository
     public function getStudentHistory(int $teacherId, int $studentId): ?array
     {
         $studentStatement = $this->connection->prepare(
-            'SELECT students.id, students.first_name, students.middle_name, students.last_name,
+            'SELECT students.id, students.student_lrn,
+                    students.first_name, students.middle_name, students.last_name,
                     sections.id AS section_id, sections.grade_level, sections.section_name,
                     sections.subject, sections.day_of_week, sections.start_date,
                     sections.end_date, sections.start_time, sections.end_time

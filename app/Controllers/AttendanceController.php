@@ -32,12 +32,14 @@ final class AttendanceController extends Controller
 
         $student['name'] = trim($student['first_name'] . ' ' . ($student['middle_name'] ?? '') . ' ' . $student['last_name']);
         $absenceMonitor = $this->attendance->absenceMonitor((int) $student['absence_count']);
+        $attendanceLocked = $this->attendance->hasUnreadAnnouncements($teacherId);
         return $this->render('teacher/attendance', [
             'pageTitle' => 'Student attendance',
             'activePage' => 'attendance',
             'student' => $student,
             'summary' => $this->attendance->getTodaySummary($teacherId, (int) $student['section_id']),
             'attendanceAllowed' => (int) $student['attendance_allowed_today'] === 1,
+            'attendanceLocked' => $attendanceLocked,
             'absenceMonitor' => $absenceMonitor,
             'errors' => Session::flashed('errors', []),
         ], 'layouts/teacher');
@@ -52,6 +54,10 @@ final class AttendanceController extends Controller
         }
 
         $result = $this->attendance->saveToday($teacherId, $studentId, $request->input('status'));
+        if ($result['status'] === 'unread_announcements') {
+            set_flash('warning', 'Attendance was not changed. Mark all announcements as read before recording or changing attendance.');
+            return $this->redirect('/teacher/students/' . $studentId . '/attendance');
+        }
         if ($result['status'] !== 'saved') {
             $message = match ($result['status']) {
                 'invalid' => 'Select a valid attendance status.',
@@ -60,8 +66,9 @@ final class AttendanceController extends Controller
                 default => 'We could not save attendance right now. Please try again.',
             };
             if ($result['status'] === 'error') {
-                Session::flash('messages', [['type' => 'danger', 'text' => $message]]);
+                set_flash('error', $message);
             } else {
+                set_flash('error', $message);
                 Session::flash('errors', ['status' => [$message]]);
             }
             Session::flash('old', ['status' => is_string($request->input('status')) ? $request->input('status') : '']);
@@ -69,7 +76,7 @@ final class AttendanceController extends Controller
             return $this->redirect('/teacher/students/' . $studentId . '/attendance');
         }
 
-        Session::flash('messages', [['type' => 'success', 'text' => 'Attendance saved successfully.']]);
+        set_flash('success', 'Attendance saved successfully.');
         return $this->redirect('/teacher/students/' . $studentId . '/attendance');
     }
 
@@ -82,15 +89,19 @@ final class AttendanceController extends Controller
         }
 
         $result = $this->attendance->deleteToday($teacherId, $studentId);
+        if ($result['status'] === 'unread_announcements') {
+            set_flash('warning', 'Attendance was not changed. Mark all announcements as read before recording or changing attendance.');
+            return $this->redirect('/teacher/students/' . $studentId . '/attendance');
+        }
         if ($result['status'] !== 'deleted') {
             $message = $result['status'] === 'not_found'
                 ? 'No attendance record exists for this student today.'
                 : 'We could not delete attendance right now. Please try again.';
-            Session::flash('messages', [['type' => 'danger', 'text' => $message]]);
+            set_flash('error', $message);
             return $this->redirect('/teacher/students/' . $studentId . '/attendance');
         }
 
-        Session::flash('messages', [['type' => 'success', 'text' => 'Attendance record deleted successfully.']]);
+        set_flash('success', 'Attendance record deleted successfully.');
         return $this->redirect('/teacher/students/' . $studentId . '/attendance');
     }
 

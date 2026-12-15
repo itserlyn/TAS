@@ -41,11 +41,11 @@ $adminInitials = $adminInitials ?? strtoupper(substr($adminName, 0, 1));
                 </div>
             </div>
         </aside>
-        <div id="sidebarBackdrop" class="fixed inset-0 z-30 hidden bg-slate-950/30 lg:hidden" data-sidebar-close></div>
+        <button id="sidebarBackdrop" class="fixed inset-0 z-30 hidden bg-slate-950/30 lg:hidden" type="button" aria-label="Close navigation" data-sidebar-close></button>
         <div class="min-w-0 flex-1 lg:pl-72">
             <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-7">
                 <div class="flex items-center gap-3">
-                    <button class="btn-ghost -ml-2 lg:hidden" type="button" data-sidebar-toggle aria-label="Open navigation">☰</button>
+                    <button class="btn-ghost -ml-2 lg:hidden" type="button" data-sidebar-toggle aria-label="Open navigation" aria-expanded="false" aria-controls="appSidebar">☰</button>
                     <span class="hidden text-sm text-slate-500 sm:inline"><?= escape($pageTitle) ?></span>
                 </div>
                 <div class="flex items-center gap-2">

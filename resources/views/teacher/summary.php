@@ -10,6 +10,7 @@ $selectedSection = (int) ($selectedSection ?? 0);
 $selectedMonth = (int) ($selectedMonth ?? date('n'));
 $selectedYear = (int) ($selectedYear ?? date('Y'));
 $selectionError = $selectionError ?? '';
+$noRecords = (bool) ($noRecords ?? false);
 $monthNames = [
     1 => 'January',
     2 => 'February',
@@ -32,8 +33,10 @@ $currentYear = (int) date('Y');
         <h1 class="page-heading mt-1">Monthly report</h1>
         <p class="page-description">Review attendance for one section and month.</p>
     </div>
-    <?php if ($report !== null): ?>
-        <button type="button" class="btn-secondary report-actions" data-print>Print / Save PDF</button>
+    <?php if ($report !== null && !$noRecords): ?>
+        <a class="btn-secondary report-actions" href="<?= escape(url('/teacher/summary/pdf?section=' . $selectedSection . '&month=' . $selectedMonth . '&year=' . $selectedYear)) ?>">
+            Generate PDF
+        </a>
     <?php endif; ?>
 </div>
 
@@ -73,6 +76,11 @@ $currentYear = (int) date('Y');
     </form>
     <?php if ($selectionError !== ''): ?>
         <p class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert"><?= escape($selectionError) ?></p>
+    <?php endif; ?>
+    <?php if ($noRecords): ?>
+        <p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+            No attendance records found for the selected month and year.
+        </p>
     <?php endif; ?>
 <?php endif; ?>
 
@@ -132,12 +140,12 @@ $currentYear = (int) date('Y');
     <section class="surface-card mt-4 overflow-hidden">
         <div class="border-b border-slate-100 p-4">
             <h2 class="font-[Manrope] text-base font-bold text-slate-900">Student performance</h2>
-            <p class="mt-1 text-xs text-slate-500">Attendance percentage uses recorded scheduled dates only: (Present + Late) ÷ Recorded scheduled days.</p>
+            <p class="mt-1 text-xs text-slate-500">Attendance percentage: Present ÷ (Present + Absent + Late).</p>
         </div>
         <?php if ($report['students'] === []): ?>
             <div class="p-6 text-sm text-slate-500">No students are enrolled in this section.</div>
         <?php else: ?>
-            <div class="overflow-x-auto">
+            <div class="table-scroll overflow-x-auto">
                 <table class="compact-table min-w-[1040px]">
                     <thead class="table-head">
                         <tr>

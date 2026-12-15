@@ -8,6 +8,7 @@ $pageTitle = $pageTitle ?? 'Section';
 $activePage = 'sections';
 $students = $students ?? [];
 $attendanceSummary = $attendanceSummary ?? ['Present' => 0, 'Absent' => 0, 'Late' => 0];
+$attendanceLocked = (bool) ($attendanceLocked ?? false);
 $recordedToday = array_sum($attendanceSummary);
 $scheduleDays = implode(', ', explode(',', $section['day_of_week']));
 ?>
@@ -23,6 +24,13 @@ $scheduleDays = implode(', ', explode(',', $section['day_of_week']));
         <a class="btn-primary" href="<?= escape(url('/teacher/sections/' . $section['id'] . '/students/create')) ?>">＋ Add Student</a>
     </div>
 </div>
+<?php if ($attendanceLocked): ?>
+    <section class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+        <p class="font-semibold">Attendance is locked until you read all announcements.</p>
+        <p class="mt-1">Mark every announcement as read before recording or changing attendance.</p>
+        <a class="mt-2 inline-flex font-semibold text-amber-950 underline hover:text-amber-700" href="<?= escape(url('/teacher/announcements')) ?>">Go to Announcements</a>
+    </section>
+<?php endif; ?>
 <section class="surface-card mt-4 p-4">
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div><p class="info-label">Class days</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape($scheduleDays) ?></p></div>
@@ -37,7 +45,7 @@ $scheduleDays = implode(', ', explode(',', $section['day_of_week']));
 </section>
 <section class="surface-card mt-4 overflow-hidden">
     <div class="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div><h2 class="font-[Manrope] text-base font-bold text-slate-900">Student Attendance List</h2><p class="mt-0.5 text-xs text-slate-500">Search by first or last name within this section.</p></div>
+        <div><h2 class="font-[Manrope] text-base font-bold text-slate-900">Student Attendance List</h2><p class="mt-0.5 text-xs text-slate-500">Search by student name or Student ID / LRN.</p></div>
         <?php if ($students !== []): ?>
             <label class="relative block w-full sm:max-w-xs"><span class="sr-only">Search students</span><span class="absolute inset-y-0 left-3 flex items-center text-slate-400">⌕</span><input class="field-control pl-9" type="search" placeholder="Search students…" data-filter-input="studentRows"></label>
         <?php endif; ?>
@@ -45,13 +53,18 @@ $scheduleDays = implode(', ', explode(',', $section['day_of_week']));
     <?php if ($students === []): ?>
         <div class="p-8"><?= View::component('empty-state', ['title' => 'No students in this section', 'message' => 'Add the first student to start managing this section roster.']) ?></div>
     <?php else: ?>
-        <div class="overflow-x-auto">
-            <table class="compact-table min-w-[900px]">
-                <thead class="table-head"><tr><th>Student Name</th><th>Sex / Age</th><th>Contact Number</th><th>Total Absences</th><th>Attendance Status</th><th class="text-right">Actions</th></tr></thead>
+        <div class="table-scroll overflow-x-auto">
+            <table class="compact-table min-w-[1020px]">
+                <thead class="table-head"><tr><th>Student ID / LRN</th><th>Student Name</th><th>Sex / Age</th><th>Contact Number</th><th>Total Absences</th><th>Attendance Status</th><th class="text-right">Actions</th></tr></thead>
                 <tbody id="studentRows">
                     <?php foreach ($students as $student): ?>
-                        <?php $studentPath = '/teacher/sections/' . $section['id'] . '/students/' . $student['id']; ?>
-                        <tr class="table-row" data-filter-text="<?= escape($student['first_name'] . ' ' . $student['last_name']) ?>">
+                        <?php
+                        $studentPath = '/teacher/sections/' . $section['id'] . '/students/' . $student['id'];
+                        $studentLrn = trim((string) ($student['student_lrn'] ?? ''));
+                        $filterText = trim($student['first_name'] . ' ' . ($student['middle_name'] ?? '') . ' ' . $student['last_name'] . ' ' . $studentLrn);
+                        ?>
+                        <tr class="table-row" data-filter-text="<?= escape($filterText) ?>">
+                            <td class="table-cell font-medium text-slate-800"><?= escape($studentLrn !== '' ? $studentLrn : 'Not assigned') ?></td>
                             <td class="table-cell"><div class="flex items-center gap-2"><span class="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600"><?= escape($student['initials']) ?></span><span class="font-semibold text-slate-800"><?= escape($student['name']) ?></span></div></td>
                             <td class="table-cell"><?= escape($student['sex']) ?> <span class="text-slate-400">· <?= escape((string) $student['age']) ?></span></td>
                             <td class="table-cell"><?= escape($student['contact_number'] ?: 'Not provided') ?></td>
@@ -74,20 +87,28 @@ $scheduleDays = implode(', ', explode(',', $section['day_of_week']));
                                 <span class="status-badge <?= escape($statusTone) ?>"><?= escape($student['attendance_status']) ?></span>
                             </td>
                             <td class="table-cell text-right">
-                                <div class="inline-flex items-center gap-2 text-xs">
-                                    <button class="font-semibold text-slate-600 hover:text-blue-600" type="button" data-student-dialog="student-details-<?= escape((string) $student['id']) ?>">View</button>
-                                    <a class="font-semibold text-blue-600 hover:text-blue-700" href="<?= escape(url($studentPath . '/edit')) ?>">Edit</a>
-                                    <a class="font-semibold text-indigo-600 hover:text-indigo-700" href="<?= escape(url('/teacher/students/' . $student['id'] . '/attendance')) ?>">Attendance</a>
-                                    <a class="font-semibold text-slate-600 hover:text-slate-800" href="<?= escape(url('/teacher/students/' . $student['id'] . '/attendance/history')) ?>">History</a>
-                                    <button
-                                        class="font-semibold text-red-600 hover:text-red-700"
-                                        type="button"
-                                        data-delete-student
-                                        data-student-name="<?= escape($student['name']) ?>"
-                                        data-delete-action="<?= escape(url($studentPath)) ?>"
-                                        aria-haspopup="dialog"
-                                        aria-controls="deleteStudentDialog"
-                                    >Delete</button>
+                                <div class="inline-flex items-center gap-1 text-xs">
+                                    <button class="inline-flex min-h-11 items-center px-2 font-semibold text-slate-600 hover:text-blue-600" type="button" data-student-dialog="student-details-<?= escape((string) $student['id']) ?>">View</button>
+                                    <a class="inline-flex min-h-11 items-center px-2 font-semibold text-blue-600 hover:text-blue-700" href="<?= escape(url($studentPath . '/edit')) ?>">Edit</a>
+                                    <?php if ($attendanceLocked): ?>
+                                        <span class="cursor-not-allowed text-slate-400" aria-disabled="true">Attendance locked</span>
+                                    <?php else: ?>
+                                        <a class="inline-flex min-h-11 items-center px-2 font-semibold text-indigo-600 hover:text-indigo-700" href="<?= escape(url('/teacher/students/' . $student['id'] . '/attendance')) ?>">Attendance</a>
+                                    <?php endif; ?>
+                                    <a class="inline-flex min-h-11 items-center px-2 font-semibold text-slate-600 hover:text-slate-800" href="<?= escape(url('/teacher/students/' . $student['id'] . '/attendance/history')) ?>">History</a>
+                                    <?php if ($attendanceLocked): ?>
+                                        <span class="cursor-not-allowed text-slate-400" aria-disabled="true" title="Mark all announcements as read to protect existing attendance records.">Delete locked</span>
+                                    <?php else: ?>
+                                        <button
+                                            class="inline-flex min-h-11 items-center px-2 font-semibold text-red-600 hover:text-red-700"
+                                            type="button"
+                                            data-delete-student
+                                            data-student-name="<?= escape($student['name']) ?>"
+                                            data-delete-action="<?= escape(url($studentPath)) ?>"
+                                            aria-haspopup="dialog"
+                                            aria-controls="deleteStudentDialog"
+                                        >Delete</button>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>
@@ -129,7 +150,7 @@ $scheduleDays = implode(', ', explode(',', $section['day_of_week']));
             </div>
             <dl class="mt-6 grid gap-4 sm:grid-cols-2">
                 <?php foreach ([
-                    'Student ID' => (string) $student['id'],
+                    'Student ID / LRN' => trim((string) ($student['student_lrn'] ?? '')) ?: 'Not assigned',
                     'Section' => $section['grade_level'] . ' · ' . $section['section_name'],
                     'First name' => $student['first_name'],
                     'Middle name' => $student['middle_name'] ?: 'Not provided',

@@ -7,6 +7,7 @@ $activePage = 'attendance';
 $summary = $summary ?? ['Present' => 0, 'Absent' => 0, 'Late' => 0];
 $errors = $errors ?? [];
 $attendanceAllowed = $attendanceAllowed ?? false;
+$attendanceLocked = (bool) ($attendanceLocked ?? false);
 $absenceMonitor = $absenceMonitor ?? ['status' => 'Green', 'tone' => 'bg-green-50 text-green-700 border-green-200', 'warning' => ''];
 $statuses = ['Present', 'Absent', 'Late'];
 $selectedStatus = old('status', $student['attendance_status'] ?? '');
@@ -33,7 +34,8 @@ $selectedStatus = old('status', $student['attendance_status'] ?? '');
     </div>
 </div>
 <section class="surface-card mt-4 p-4">
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div><p class="info-label">Student ID / LRN</p><p class="mt-1 break-all text-sm font-semibold text-slate-800"><?= escape(trim((string) ($student['student_lrn'] ?? '')) ?: 'Not assigned') ?></p></div>
         <div><p class="info-label">Selected section</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape($student['section_name']) ?></p></div>
         <div><p class="info-label">Class schedule</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape(str_replace(',', ', ', $student['day_of_week'])) ?> · <?= escape(substr($student['start_time'] ?? '', 0, 5)) ?>–<?= escape(substr($student['end_time'] ?? '', 0, 5)) ?></p></div>
         <div><p class="info-label">Class duration</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape(date('M j, Y', strtotime($student['start_date']))) ?> – <?= escape(date('M j, Y', strtotime($student['end_date']))) ?></p></div>
@@ -42,7 +44,14 @@ $selectedStatus = old('status', $student['attendance_status'] ?? '');
 <?php if ($absenceMonitor['warning'] !== ''): ?>
     <section class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
         <p class="font-semibold"><?= escape($absenceMonitor['warning']) ?>.</p>
-        <p class="mt-1">Attendance can still be recorded for this student.</p>
+        <p class="mt-1"><?= $attendanceLocked ? 'Attendance will remain locked until all announcements are read.' : 'Attendance can still be recorded for this student.' ?></p>
+    </section>
+<?php endif; ?>
+<?php if ($attendanceLocked): ?>
+    <section class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+        <p class="font-semibold">Attendance is locked until you read all announcements.</p>
+        <p class="mt-1">No attendance records will be added, changed, or deleted until every announcement is marked as read.</p>
+        <a class="mt-2 inline-flex font-semibold text-amber-950 underline hover:text-amber-700" href="<?= escape(url('/teacher/announcements')) ?>">Go to Announcements</a>
     </section>
 <?php endif; ?>
 <section class="mt-4 grid grid-cols-3 gap-3" aria-label="Today's attendance totals">
@@ -60,7 +69,7 @@ $selectedStatus = old('status', $student['attendance_status'] ?? '');
         <p class="mt-1">This class is scheduled on <?= escape(str_replace(',', ', ', $student['day_of_week'])) ?> from <?= escape(date('M j, Y', strtotime($student['start_date']))) ?> through <?= escape(date('M j, Y', strtotime($student['end_date']))) ?>.</p>
     </section>
 <?php endif; ?>
-<?php if ($attendanceAllowed): ?>
+<?php if ($attendanceAllowed && !$attendanceLocked): ?>
 <section class="surface-card mt-4 max-w-3xl p-4 sm:p-5">
     <div><h2 class="font-[Manrope] text-base font-bold text-slate-900"><?= escape($student['name']) ?></h2><p class="mt-0.5 text-xs text-slate-500">Choose one attendance status for today.</p></div>
     <form class="mt-4 space-y-4" action="<?= escape(url('/teacher/students/' . $student['id'] . '/attendance')) ?>" method="post">
@@ -96,7 +105,7 @@ $selectedStatus = old('status', $student['attendance_status'] ?? '');
     </form>
 </section>
 <?php endif; ?>
-<?php if ($student['attendance_status'] !== null && $attendanceAllowed): ?>
+<?php if ($student['attendance_status'] !== null && $attendanceAllowed && !$attendanceLocked): ?>
 <section class="mt-4 max-w-3xl">
     <form action="<?= escape(url('/teacher/students/' . $student['id'] . '/attendance')) ?>" method="post" data-confirm-message="Delete this student's attendance record for today?">
         <input type="hidden" name="_token" value="<?= escape(csrf_token()) ?>">
