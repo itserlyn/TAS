@@ -28,15 +28,15 @@ CREATE TABLE `sections` (
     `grade_level` VARCHAR(30) NOT NULL,
     `section_name` VARCHAR(100) NOT NULL,
     `subject` VARCHAR(150) NOT NULL,
-    `day_of_week` ENUM(
+    `day_of_week` SET(
         'Monday',
         'Tuesday',
         'Wednesday',
         'Thursday',
-        'Friday',
-        'Saturday',
-        'Sunday'
+        'Friday'
     ) NOT NULL,
+    `start_date` DATE NOT NULL,
+    `end_date` DATE NOT NULL,
     `start_time` TIME NOT NULL,
     `end_time` TIME NOT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -46,6 +46,8 @@ CREATE TABLE `sections` (
         UNIQUE (`teacher_id`, `section_name`, `subject`, `day_of_week`, `start_time`),
     CONSTRAINT `chk_sections_valid_time_range`
         CHECK (`end_time` > `start_time`),
+    CONSTRAINT `chk_sections_valid_date_range`
+        CHECK (`end_date` >= `start_date`),
     CONSTRAINT `fk_sections_teacher`
         FOREIGN KEY (`teacher_id`) REFERENCES `users` (`id`)
         ON DELETE CASCADE
@@ -85,7 +87,7 @@ CREATE TABLE `attendance` (
     `student_id` BIGINT UNSIGNED NOT NULL,
     `attendance_date` DATE NOT NULL,
     `attendance_time` TIME NULL,
-    `status` ENUM('Present', 'Late', 'Absent', 'Excused Absence') NOT NULL,
+    `status` ENUM('Present', 'Absent', 'Late') NOT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),

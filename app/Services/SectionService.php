@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Repositories\SectionRepository;
 use Closure;
 use PDOException;
 use RuntimeException;
@@ -20,8 +19,6 @@ final class SectionService
         'Wednesday',
         'Thursday',
         'Friday',
-        'Saturday',
-        'Sunday',
     ];
 
     public function __construct(private Closure $sectionRepositoryFactory)
@@ -30,12 +27,68 @@ final class SectionService
 
     public function create(int $teacherId, array $input): array
     {
+        return $this->save(
+            fn (array $section): bool => ($this->sectionRepositoryFactory)()->create($teacherId, $section),
+            $input,
+            'Section creation failed'
+        );
+    }
+
+    public function update(int $teacherId, int $sectionId, array $input): array
+    {
+        return $this->save(
+            fn (array $section): bool => ($this->sectionRepositoryFactory)()->update($teacherId, $sectionId, $section),
+            $input,
+            'Section update failed'
+        );
+    }
+
+    public function getSection(int $teacherId, int $sectionId): ?array
+    {
+        return ($this->sectionRepositoryFactory)()->getSection($teacherId, $sectionId);
+    }
+
+    private function save(Closure $persist, array $input, string $logMessage): array
+    {
         $section = [];
-        foreach (['grade_level', 'section_name', 'subject', 'day_of_week', 'start_time', 'end_time'] as $field) {
+        foreach (['grade_level', 'section_name', 'subject', 'start_time', 'end_time'] as $field) {
             $value = $input[$field] ?? '';
             $section[$field] = is_string($value) ? trim($value) : '';
         }
+        $section['day_of_week'] = $this->days($input['day_of_week'] ?? []);
+        $section['start_date'] = $this->text($input['start_date'] ?? '');
+        $section['end_date'] = $this->text($input['end_date'] ?? '');
 
+        $errors = $this->validate($section);
+        if ($errors !== []) {
+            return ['errors' => $errors];
+        }
+
+        try {
+            if (!$persist($section)) {
+                return ['errors' => ['_form' => ['We could not find this section. Refresh and try again.']]];
+            }
+        } catch (PDOException | RuntimeException $exception) {
+            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+            if ($exception->getCode() === '23000' && $driverCode === 1062) {
+                return [
+                    'errors' => [
+                        'section_name' => [
+                            'A section with this name, subject, day, and start time already exists in your account.',
+                        ],
+                    ],
+                ];
+            }
+
+            error_log($logMessage . ': ' . $exception->getMessage());
+            return ['errors' => ['_form' => ['We could not save this section right now. Please try again.']]];
+        }
+
+        return ['errors' => []];
+    }
+
+    private function validate(array $section): array
+    {
         $errors = [];
         $limits = [
             'grade_level' => 30,
@@ -51,10 +104,22 @@ final class SectionService
             }
         }
 
-        if ($section['day_of_week'] === '') {
-            $errors['day_of_week'][] = 'Day of the week is required.';
-        } elseif (!in_array($section['day_of_week'], self::DAYS, true)) {
-            $errors['day_of_week'][] = 'Select a valid day of the week.';
+        if ($section['day_of_week'] === []) {
+            $errors['day_of_week'][] = 'Select at least one class day.';
+        } elseif (array_diff($section['day_of_week'], self::DAYS) !== []) {
+            $errors['day_of_week'][] = 'Select valid class days from Monday to Friday.';
+        }
+
+        foreach (['start_date', 'end_date'] as $field) {
+            if ($section[$field] === '') {
+                $errors[$field][] = ucfirst(str_replace('_', ' ', $field)) . ' is required.';
+            } elseif (!$this->validDate($section[$field])) {
+                $errors[$field][] = 'Enter a valid date.';
+            }
+        }
+
+        if (!isset($errors['start_date']) && !isset($errors['end_date']) && $section['end_date'] < $section['start_date']) {
+            $errors['end_date'][] = 'End date must be on or after the start date.';
         }
 
         foreach (['start_time', 'end_time'] as $field) {
@@ -68,41 +133,39 @@ final class SectionService
         if (
             !isset($errors['start_time'])
             && !isset($errors['end_time'])
-            && $section['start_time'] !== ''
-            && $section['end_time'] !== ''
             && $section['start_time'] >= $section['end_time']
         ) {
             $errors['end_time'][] = 'End time must be later than start time.';
         }
 
-        if ($errors !== []) {
-            return ['errors' => $errors];
+        return $errors;
+    }
+
+    private function days(mixed $value): array
+    {
+        if (!is_array($value)) {
+            return [];
         }
 
-        try {
-            $repository = ($this->sectionRepositoryFactory)();
-            $repository->create($teacherId, $section);
-        } catch (PDOException | RuntimeException $exception) {
-            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
-            if ($exception->getCode() === '23000' && $driverCode === 1062) {
-                return [
-                    'errors' => [
-                        'section_name' => [
-                            'A section with this name, subject, day, and start time already exists in your account.',
-                        ],
-                    ],
-                ];
+        $days = [];
+        foreach ($value as $day) {
+            if (is_string($day) && !in_array($day, $days, true)) {
+                $days[] = $day;
             }
-
-            error_log('Section creation failed: ' . $exception->getMessage());
-            return [
-                'errors' => [
-                    '_form' => ['We could not save this section right now. Please try again.'],
-                ],
-            ];
         }
 
-        return ['errors' => []];
+        return $days;
+    }
+
+    private function text(mixed $value): string
+    {
+        return is_string($value) ? trim($value) : '';
+    }
+
+    private function validDate(string $value): bool
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        return $date !== false && $date->format('Y-m-d') === $value;
     }
 
     private function length(string $value): int

@@ -1,7 +1,10 @@
+
 {
   "name": "teacher-attendance-tracking-system",
   "private": true,
   "scripts": {
+    "dev": "npm run watch:css",
+    "build": "npm run build:css",
     "build:css": "tailwindcss -i ./resources/css/app.css -o ./public/css/app.css --minify",
     "watch:css": "tailwindcss -i ./resources/css/app.css -o ./public/css/app.css --watch"
   },

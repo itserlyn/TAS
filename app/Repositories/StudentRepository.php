@@ -18,7 +18,9 @@ final class StudentRepository
     public function getSection(int $teacherId, int $sectionId): ?array
     {
         $statement = $this->connection->prepare(
-            'SELECT id, grade_level, section_name, subject, day_of_week, start_time, end_time
+            'SELECT id, grade_level, section_name, subject, day_of_week,
+                    start_date, end_date, start_time, end_time,
+                    DATEDIFF(end_date, start_date) + 1 AS duration_days
              FROM sections
              WHERE id = :section_id AND teacher_id = :teacher_id
              LIMIT 1'
@@ -34,7 +36,16 @@ final class StudentRepository
         $statement = $this->connection->prepare(
             'SELECT students.id, students.section_id, students.first_name, students.middle_name,
                     students.last_name, students.sex, students.age, students.contact_number,
-                    attendance.status AS attendance_status
+                    attendance.status AS attendance_status,
+                    (
+                        SELECT COUNT(*)
+                        FROM attendance AS absence_records
+                        WHERE absence_records.student_id = students.id
+                          AND absence_records.section_id = sections.id
+                          AND absence_records.status = \'Absent\'
+                          AND absence_records.attendance_date BETWEEN sections.start_date AND sections.end_date
+                          AND FIND_IN_SET(DAYNAME(absence_records.attendance_date), sections.day_of_week) > 0
+                    ) AS absence_count
              FROM students
              INNER JOIN sections ON sections.id = students.section_id
              LEFT JOIN attendance
@@ -158,12 +169,7 @@ final class StudentRepository
              GROUP BY attendance.status'
         );
         $statement->execute(['teacher_id' => $teacherId, 'section_id' => $sectionId]);
-        $summary = [
-            'Present' => 0,
-            'Late' => 0,
-            'Absent' => 0,
-            'Excused Absence' => 0,
-        ];
+        $summary = ['Present' => 0, 'Absent' => 0, 'Late' => 0];
 
         foreach ($statement->fetchAll() as $row) {
             $summary[$row['status']] = (int) $row['record_count'];

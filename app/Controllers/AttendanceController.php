@@ -31,11 +31,14 @@ final class AttendanceController extends Controller
         }
 
         $student['name'] = trim($student['first_name'] . ' ' . ($student['middle_name'] ?? '') . ' ' . $student['last_name']);
+        $absenceMonitor = $this->attendance->absenceMonitor((int) $student['absence_count']);
         return $this->render('teacher/attendance', [
             'pageTitle' => 'Student attendance',
             'activePage' => 'attendance',
             'student' => $student,
             'summary' => $this->attendance->getTodaySummary($teacherId, (int) $student['section_id']),
+            'attendanceAllowed' => (int) $student['attendance_allowed_today'] === 1,
+            'absenceMonitor' => $absenceMonitor,
             'errors' => Session::flashed('errors', []),
         ], 'layouts/teacher');
     }
@@ -53,6 +56,7 @@ final class AttendanceController extends Controller
             $message = match ($result['status']) {
                 'invalid' => 'Select a valid attendance status.',
                 'not_found' => 'This student is not in one of your sections.',
+                'outside_schedule' => 'Attendance is unavailable because today is outside this class period or is not a scheduled class day.',
                 default => 'We could not save attendance right now. Please try again.',
             };
             if ($result['status'] === 'error') {
@@ -67,6 +71,44 @@ final class AttendanceController extends Controller
 
         Session::flash('messages', [['type' => 'success', 'text' => 'Attendance saved successfully.']]);
         return $this->redirect('/teacher/students/' . $studentId . '/attendance');
+    }
+
+    public function delete(Request $request): Response
+    {
+        $teacherId = (int) Auth::user()['id'];
+        $studentId = $this->routeId($request);
+        if ($studentId === null) {
+            return Response::html(View::render('errors/404', ['pageTitle' => 'Student not found'], 'layouts/main'), 404);
+        }
+
+        $result = $this->attendance->deleteToday($teacherId, $studentId);
+        if ($result['status'] !== 'deleted') {
+            $message = $result['status'] === 'not_found'
+                ? 'No attendance record exists for this student today.'
+                : 'We could not delete attendance right now. Please try again.';
+            Session::flash('messages', [['type' => 'danger', 'text' => $message]]);
+            return $this->redirect('/teacher/students/' . $studentId . '/attendance');
+        }
+
+        Session::flash('messages', [['type' => 'success', 'text' => 'Attendance record deleted successfully.']]);
+        return $this->redirect('/teacher/students/' . $studentId . '/attendance');
+    }
+
+    public function history(Request $request): Response
+    {
+        $teacherId = (int) Auth::user()['id'];
+        $studentId = $this->routeId($request);
+        $history = $studentId === null ? null : $this->attendance->getStudentHistory($teacherId, $studentId);
+        if ($history === null) {
+            return Response::html(View::render('errors/404', ['pageTitle' => 'Student not found'], 'layouts/main'), 404);
+        }
+
+        return $this->render('teacher/attendance-history', [
+            'pageTitle' => 'Attendance history',
+            'activePage' => 'attendance',
+            'student' => $history['student'],
+            'records' => $history['records'],
+        ], 'layouts/teacher');
     }
 
     private function routeId(Request $request): ?int

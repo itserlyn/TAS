@@ -15,10 +15,15 @@ use App\Core\View;
 use App\Repositories\TeacherDashboardRepository;
 use App\Repositories\UserRepository;
 use App\Core\Database;
+use App\Services\AttendanceService;
+use InvalidArgumentException;
 
 final class TeacherPagesController extends Controller
 {
-    public function __construct(private TeacherDashboardRepository $repository)
+    public function __construct(
+        private TeacherDashboardRepository $repository,
+        private AttendanceService $attendance
+    )
     {
     }
 
@@ -76,15 +81,60 @@ final class TeacherPagesController extends Controller
         ], 'layouts/teacher');
     }
 
-    public function summary(): Response
+    public function summary(Request $request): Response
     {
-        $summary = $this->repository->getAttendanceSummary((int) Auth::user()['id']);
+        $teacherId = (int) Auth::user()['id'];
+        $sections = $this->repository->getTeacherSections($teacherId);
+        $selectedSection = filter_var($request->query('section'), FILTER_VALIDATE_INT);
+        $selectedSection = $selectedSection !== false && $selectedSection > 0
+            ? $selectedSection
+            : (int) ($sections[0]['id'] ?? 0);
+        $month = filter_var($request->query('month'), FILTER_VALIDATE_INT);
+        $year = filter_var($request->query('year'), FILTER_VALIDATE_INT);
+        $selectionError = '';
+
+        $monthMissing = $request->query('month') === null;
+        $yearMissing = $request->query('year') === null;
+        if (
+            (!$monthMissing && ($month === false || $month < 1 || $month > 12))
+            || (!$yearMissing && ($year === false || $year < 2000 || $year > 2100))
+        ) {
+            $month = (int) date('n');
+            $year = (int) date('Y');
+            $selectionError = 'Select a valid month and year.';
+        } elseif ($monthMissing || $yearMissing) {
+            $month = $monthMissing ? (int) date('n') : (int) $month;
+            $year = $yearMissing ? (int) date('Y') : (int) $year;
+        }
+
+        $report = null;
+        if ($selectedSection > 0) {
+            try {
+                $report = $this->attendance->getMonthlyReport($teacherId, $selectedSection, $year, $month);
+            } catch (InvalidArgumentException $exception) {
+                $selectionError = $exception->getMessage();
+            }
+        }
+
+        if ($selectedSection > 0 && $report === null) {
+            return $this->notFound('Section not found');
+        }
 
         return $this->render('teacher/summary', [
-            'pageTitle' => 'Attendance summary',
+            'pageTitle' => 'Monthly attendance report',
             'activePage' => 'summary',
-            'summary' => $summary,
+            'sections' => $sections,
+            'report' => $report,
+            'selectedSection' => $selectedSection,
+            'selectedMonth' => $month,
+            'selectedYear' => $year,
+            'selectionError' => $selectionError,
         ], 'layouts/teacher');
+    }
+
+    private function notFound(string $title): Response
+    {
+        return Response::html(View::render('errors/404', ['pageTitle' => $title], 'layouts/main'), 404);
     }
 
     public function profile(): Response

@@ -34,6 +34,7 @@ final class StudentController extends Controller
         }
 
         $students = $this->students->getStudents($teacherId, $sectionId);
+        $students = $this->attendance->addAbsenceMonitoring($students);
         foreach ($students as &$student) {
             $student['name'] = trim($student['first_name'] . ' ' . ($student['middle_name'] ?? '') . ' ' . $student['last_name']);
             $student['initials'] = strtoupper(substr($student['first_name'], 0, 1) . substr($student['last_name'], 0, 1));

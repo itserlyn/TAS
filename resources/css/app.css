@@ -32,11 +32,11 @@
 
 @layer components {
   .surface-card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-soft;
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
   }
 
   .field-control {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10;
+    @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10;
   }
 
   .field-label {
@@ -44,11 +44,11 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50;
   }
 
   .btn-ghost {
@@ -60,15 +60,66 @@
   }
 
   .table-head {
-    @apply sticky top-0 z-10 bg-slate-50/95 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 backdrop-blur;
+    @apply sticky top-0 z-10 bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500;
   }
 
   .table-cell {
-    @apply whitespace-nowrap px-5 py-4 text-sm text-slate-600;
+    @apply whitespace-nowrap px-4 py-3 text-sm text-slate-600;
   }
 
   .table-row {
-    @apply border-t border-slate-100 transition hover:bg-slate-50/80;
+    @apply border-t border-slate-100 transition hover:bg-slate-50/70;
+  }
+
+  .page-heading {
+    @apply text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl;
+  }
+
+  .page-description {
+    @apply mt-1 text-sm text-slate-500;
+  }
+
+  .info-label {
+    @apply text-[11px] font-bold uppercase tracking-wide text-slate-400;
+  }
+
+  .status-badge {
+    @apply inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-4;
+  }
+
+  .status-present {
+    @apply border-green-200 bg-green-50 text-green-700;
+  }
+
+  .status-absent {
+    @apply border-red-200 bg-red-50 text-red-700;
+  }
+
+  .status-late {
+    @apply border-amber-200 bg-amber-50 text-amber-700;
+  }
+
+  .status-unrecorded {
+    @apply border-slate-200 bg-slate-50 text-slate-600;
+  }
+
+  .compact-table {
+    @apply w-full text-left;
+  }
+
+  .compact-table th,
+  .compact-table td {
+    @apply px-3 py-2.5;
+  }
+
+  .compact-table th:first-child,
+  .compact-table td:first-child {
+    @apply pl-4;
+  }
+
+  .compact-table th:last-child,
+  .compact-table td:last-child {
+    @apply pr-4;
   }
 
   .student-delete-dialog[open] {
@@ -119,14 +170,25 @@
   }
 
   aside,
+  header[data-app-header],
   button,
   .btn-primary,
   .btn-secondary,
-  .btn-ghost {
+  .btn-ghost,
+  .report-controls,
+  .report-actions {
     display: none !important;
   }
 
   main {
-    padding-left: 0 !important;
+    padding: 0 !important;
+  }
+
+  .surface-card {
+    box-shadow: none !important;
+  }
+
+  .table-head {
+    position: static !important;
   }
 }

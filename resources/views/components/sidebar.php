@@ -21,8 +21,8 @@ $items = $role === 'admin' ? $adminItems : $teacherItems;
 ?>
 <nav class="mt-4 space-y-1" aria-label="<?= $role === 'admin' ? 'Administrator' : 'Teacher' ?> navigation">
     <?php foreach ($items as [$key, $label, $href, $icon]): ?>
-        <a href="<?= escape(url($href)) ?>" class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition <?= $activePage === $key ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' ?>" <?= $activePage === $key ? 'aria-current="page"' : '' ?>>
-            <span class="grid h-8 w-8 place-items-center rounded-lg text-base <?= $activePage === $key ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-400 group-hover:text-slate-700' ?>" aria-hidden="true"><?= escape($icon) ?></span>
+        <a href="<?= escape(url($href)) ?>" class="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition <?= $activePage === $key ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' ?>" <?= $activePage === $key ? 'aria-current="page"' : '' ?>>
+            <span class="grid h-7 w-7 place-items-center rounded-md text-sm <?= $activePage === $key ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-400 group-hover:text-slate-700' ?>" aria-hidden="true"><?= escape($icon) ?></span>
             <span class="flex-1"><?= escape($label) ?></span>
         </a>
     <?php endforeach; ?>

@@ -25,10 +25,12 @@ $sections = $sections ?? [];
                 <p class="mt-1 text-sm text-slate-500"><?= escape($section['subject']) ?></p>
                 <div class="mt-5 space-y-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
                     <p class="flex gap-2"><span>◷</span><?= escape($section['day_of_week']) ?> · <?= escape(substr($section['start_time'], 0, 5)) ?>–<?= escape(substr($section['end_time'], 0, 5)) ?></p>
+                    <p class="flex gap-2"><span>▦</span><?= escape(date('M j, Y', strtotime($section['start_date']))) ?> – <?= escape(date('M j, Y', strtotime($section['end_date']))) ?> · <?= escape((string) $section['duration_days']) ?> days</p>
                     <p class="flex gap-2"><span>♙</span><?= escape((string) $section['student_count']) ?> students</p>
                 </div>
                 <div class="mt-5 flex gap-2">
                     <a class="btn-primary flex-1 py-2" href="<?= escape(url('/teacher/sections/' . $section['id'])) ?>">Open <span aria-hidden="true">→</span></a>
+                    <a class="btn-secondary py-2" href="<?= escape(url('/teacher/sections/' . $section['id'] . '/edit')) ?>">Edit</a>
                 </div>
             </div>
         </article>

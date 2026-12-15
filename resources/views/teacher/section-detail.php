@@ -7,21 +7,37 @@ use App\Core\View;
 $pageTitle = $pageTitle ?? 'Section';
 $activePage = 'sections';
 $students = $students ?? [];
-$attendanceSummary = $attendanceSummary ?? ['Present' => 0, 'Late' => 0, 'Absent' => 0, 'Excused Absence' => 0];
+$attendanceSummary = $attendanceSummary ?? ['Present' => 0, 'Absent' => 0, 'Late' => 0];
 $recordedToday = array_sum($attendanceSummary);
+$scheduleDays = implode(', ', explode(',', $section['day_of_week']));
 ?>
-<a href="<?= escape(url('/teacher/sections')) ?>" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-600">← Back to sections</a>
-<div class="mt-4 flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-    <div><div class="flex flex-wrap items-center gap-2"><span class="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700"><?= escape($section['grade_level']) ?></span><span class="text-xs text-slate-400">Section overview</span></div><h1 class="mt-3 font-[Manrope] text-3xl font-extrabold tracking-tight text-slate-950"><?= escape($section['section_name']) ?></h1><p class="mt-1 text-sm text-slate-500"><?= escape($section['subject']) ?> · <?= escape($section['day_of_week']) ?> · <?= escape(substr($section['start_time'], 0, 5)) ?>–<?= escape(substr($section['end_time'], 0, 5)) ?></p></div>
-    <a class="btn-primary" href="<?= escape(url('/teacher/sections/' . $section['id'] . '/students/create')) ?>">＋ Add Student</a>
+<a href="<?= escape(url('/teacher/sections')) ?>" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-blue-600">← Back to sections</a>
+<div class="mt-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+    <div>
+        <div class="flex flex-wrap items-center gap-2"><span class="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700"><?= escape($section['grade_level']) ?></span><span class="text-xs text-slate-400">Section overview</span></div>
+        <h1 class="page-heading mt-2"><?= escape($section['section_name']) ?></h1>
+        <p class="page-description"><?= escape($section['subject']) ?> · <?= escape($section['day_of_week']) ?> · <?= escape(substr($section['start_time'], 0, 5)) ?>–<?= escape(substr($section['end_time'], 0, 5)) ?></p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a class="btn-secondary" href="<?= escape(url('/teacher/sections/' . $section['id'] . '/edit')) ?>">Edit schedule</a>
+        <a class="btn-primary" href="<?= escape(url('/teacher/sections/' . $section['id'] . '/students/create')) ?>">＋ Add Student</a>
+    </div>
 </div>
-<section class="mt-6 grid gap-4 sm:grid-cols-2">
-    <article class="surface-card p-4"><p class="text-xs text-slate-500">Total Students</p><p class="mt-1 text-2xl font-extrabold text-slate-900"><?= escape((string) count($students)) ?></p></article>
-    <article class="surface-card p-4"><p class="text-xs text-slate-500">Attendance Recorded Today</p><p class="mt-1 text-2xl font-extrabold text-slate-900"><?= escape((string) $recordedToday) ?></p></article>
+<section class="surface-card mt-4 p-4">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div><p class="info-label">Class days</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape($scheduleDays) ?></p></div>
+        <div><p class="info-label">Class period</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape(date('M j, Y', strtotime($section['start_date']))) ?> – <?= escape(date('M j, Y', strtotime($section['end_date']))) ?></p></div>
+        <div><p class="info-label">Duration</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape((string) $section['duration_days']) ?> calendar days</p></div>
+        <div><p class="info-label">Attendance date</p><p class="mt-1 text-sm font-semibold text-slate-800"><?= escape(date('M j, Y')) ?></p></div>
+    </div>
 </section>
-<section class="surface-card mt-6 overflow-hidden">
-    <div class="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div><h2 class="font-[Manrope] text-base font-bold text-slate-900">Students</h2><p class="mt-1 text-xs text-slate-500">Search by first or last name within this section.</p></div>
+<section class="mt-4 grid grid-cols-2 gap-3">
+    <article class="surface-card p-3"><p class="text-xs text-slate-500">Total Students</p><p class="mt-1 text-xl font-extrabold text-slate-900"><?= escape((string) count($students)) ?></p></article>
+    <article class="surface-card p-3"><p class="text-xs text-slate-500">Attendance Recorded Today</p><p class="mt-1 text-xl font-extrabold text-slate-900"><?= escape((string) $recordedToday) ?></p></article>
+</section>
+<section class="surface-card mt-4 overflow-hidden">
+    <div class="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 class="font-[Manrope] text-base font-bold text-slate-900">Student Attendance List</h2><p class="mt-0.5 text-xs text-slate-500">Search by first or last name within this section.</p></div>
         <?php if ($students !== []): ?>
             <label class="relative block w-full sm:max-w-xs"><span class="sr-only">Search students</span><span class="absolute inset-y-0 left-3 flex items-center text-slate-400">⌕</span><input class="field-control pl-9" type="search" placeholder="Search students…" data-filter-input="studentRows"></label>
         <?php endif; ?>
@@ -30,21 +46,39 @@ $recordedToday = array_sum($attendanceSummary);
         <div class="p-8"><?= View::component('empty-state', ['title' => 'No students in this section', 'message' => 'Add the first student to start managing this section roster.']) ?></div>
     <?php else: ?>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[980px] text-left">
-                <thead class="table-head"><tr><th class="px-5 py-3">Student</th><th class="px-5 py-3">Sex / Age</th><th class="px-5 py-3">Contact number</th><th class="px-5 py-3">Attendance today</th><th class="px-5 py-3 text-right">Actions</th></tr></thead>
+            <table class="compact-table min-w-[900px]">
+                <thead class="table-head"><tr><th>Student Name</th><th>Sex / Age</th><th>Contact Number</th><th>Total Absences</th><th>Attendance Status</th><th class="text-right">Actions</th></tr></thead>
                 <tbody id="studentRows">
                     <?php foreach ($students as $student): ?>
                         <?php $studentPath = '/teacher/sections/' . $section['id'] . '/students/' . $student['id']; ?>
                         <tr class="table-row" data-filter-text="<?= escape($student['first_name'] . ' ' . $student['last_name']) ?>">
-                            <td class="table-cell"><div class="flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-xs font-bold text-slate-600"><?= escape($student['initials']) ?></span><span class="font-semibold text-slate-800"><?= escape($student['name']) ?></span></div></td>
+                            <td class="table-cell"><div class="flex items-center gap-2"><span class="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600"><?= escape($student['initials']) ?></span><span class="font-semibold text-slate-800"><?= escape($student['name']) ?></span></div></td>
                             <td class="table-cell"><?= escape($student['sex']) ?> <span class="text-slate-400">· <?= escape((string) $student['age']) ?></span></td>
                             <td class="table-cell"><?= escape($student['contact_number'] ?: 'Not provided') ?></td>
-                            <td class="table-cell"><?= escape($student['attendance_status']) ?></td>
+                            <td class="table-cell">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-semibold text-slate-800"><?= escape((string) $student['absence_count']) ?>/10</span>
+                                    <span class="status-badge <?= escape($student['absence_tone']) ?>"><?= escape($student['absence_status']) ?></span>
+                                    <?php if ($student['absence_warning'] !== ''): ?><span class="text-[11px] font-semibold text-red-700"><?= escape($student['absence_warning']) ?></span><?php endif; ?>
+                                </div>
+                            </td>
+                            <td class="table-cell">
+                                <?php
+                                $statusTone = match ($student['attendance_status']) {
+                                    'Present' => 'status-present',
+                                    'Absent' => 'status-absent',
+                                    'Late' => 'status-late',
+                                    default => 'status-unrecorded',
+                                };
+                                ?>
+                                <span class="status-badge <?= escape($statusTone) ?>"><?= escape($student['attendance_status']) ?></span>
+                            </td>
                             <td class="table-cell text-right">
-                                <div class="inline-flex items-center gap-3">
+                                <div class="inline-flex items-center gap-2 text-xs">
                                     <button class="font-semibold text-slate-600 hover:text-blue-600" type="button" data-student-dialog="student-details-<?= escape((string) $student['id']) ?>">View</button>
                                     <a class="font-semibold text-blue-600 hover:text-blue-700" href="<?= escape(url($studentPath . '/edit')) ?>">Edit</a>
                                     <a class="font-semibold text-indigo-600 hover:text-indigo-700" href="<?= escape(url('/teacher/students/' . $student['id'] . '/attendance')) ?>">Attendance</a>
+                                    <a class="font-semibold text-slate-600 hover:text-slate-800" href="<?= escape(url('/teacher/students/' . $student['id'] . '/attendance/history')) ?>">History</a>
                                     <button
                                         class="font-semibold text-red-600 hover:text-red-700"
                                         type="button"
@@ -104,6 +138,7 @@ $recordedToday = array_sum($attendanceSummary);
                     'Age' => (string) $student['age'],
                     'Contact number' => $student['contact_number'] ?: 'Not provided',
                     'Attendance today' => $student['attendance_status'],
+                    'Absences' => $student['absence_count'] . '/10 (' . $student['absence_status'] . ')',
                 ] as $label => $value): ?>
                     <div><dt class="text-xs text-slate-400"><?= escape($label) ?></dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= escape($value) ?></dd></div>
                 <?php endforeach; ?>

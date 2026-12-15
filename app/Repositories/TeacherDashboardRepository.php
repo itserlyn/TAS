@@ -36,15 +36,16 @@ final class TeacherDashboardRepository
                 COUNT(DISTINCT attendance.student_id) AS recorded_students,
                 SUM(attendance.status = 'Present') AS present_count,
                 SUM(attendance.status = 'Late') AS late_count,
-                SUM(attendance.status = 'Absent') AS absent_count,
-                SUM(attendance.status = 'Excused Absence') AS excused_count
+                SUM(attendance.status = 'Absent') AS absent_count
              FROM students AS students
              INNER JOIN sections AS sections ON sections.id = students.section_id
              LEFT JOIN attendance
                 ON attendance.student_id = students.id
                 AND attendance.section_id = sections.id
                 AND attendance.attendance_date = CURRENT_DATE()
-             WHERE sections.teacher_id = :teacher_id"
+             WHERE sections.teacher_id = :teacher_id
+               AND CURRENT_DATE() BETWEEN sections.start_date AND sections.end_date
+               AND FIND_IN_SET(DAYNAME(CURRENT_DATE()), sections.day_of_week) > 0"
         );
         $attendance->execute(['teacher_id' => $teacherId]);
 
@@ -67,8 +68,11 @@ final class TeacherDashboardRepository
                 sections.section_name,
                 sections.subject,
                 sections.day_of_week,
+                sections.start_date,
+                sections.end_date,
                 sections.start_time,
                 sections.end_time,
+                DATEDIFF(sections.end_date, sections.start_date) + 1 AS duration_days,
                 COUNT(students.id) AS student_count
              FROM sections
              LEFT JOIN students ON students.section_id = sections.id
@@ -79,6 +83,8 @@ final class TeacherDashboardRepository
                 sections.section_name,
                 sections.subject,
                 sections.day_of_week,
+                sections.start_date,
+                sections.end_date,
                 sections.start_time,
                 sections.end_time
              ORDER BY sections.day_of_week, sections.start_time, sections.section_name'
@@ -111,7 +117,9 @@ final class TeacherDashboardRepository
     public function getSection(int $teacherId, int $sectionId): ?array
     {
         $statement = $this->connection->prepare(
-            'SELECT id, grade_level, section_name, subject, day_of_week, start_time, end_time
+            'SELECT id, grade_level, section_name, subject, day_of_week,
+                    start_date, end_date, start_time, end_time,
+                    DATEDIFF(end_date, start_date) + 1 AS duration_days
              FROM sections
              WHERE id = :section_id AND teacher_id = :teacher_id
              LIMIT 1'
@@ -154,27 +162,4 @@ final class TeacherDashboardRepository
         )->fetchAll();
     }
 
-    public function getAttendanceSummary(int $teacherId): array
-    {
-        $statement = $this->connection->prepare(
-            'SELECT attendance.status, COUNT(*) AS record_count
-             FROM attendance
-             INNER JOIN sections ON sections.id = attendance.section_id
-             WHERE sections.teacher_id = :teacher_id
-             GROUP BY attendance.status'
-        );
-        $statement->execute(['teacher_id' => $teacherId]);
-
-        $summary = [
-            'Present' => 0,
-            'Late' => 0,
-            'Absent' => 0,
-            'Excused Absence' => 0,
-        ];
-        foreach ($statement->fetchAll() as $row) {
-            $summary[$row['status']] = (int) $row['record_count'];
-        }
-
-        return $summary;
-    }
 }

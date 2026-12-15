@@ -74,7 +74,6 @@ $statTones = [
                     <p><span class="mr-2 inline-block h-2 w-2 rounded-full bg-green-500"></span><span class="text-slate-500">Present</span><strong class="float-right text-slate-800"><?= escape((string) $attendanceSummary['present']) ?></strong></p>
                     <p><span class="mr-2 inline-block h-2 w-2 rounded-full bg-amber-500"></span><span class="text-slate-500">Late</span><strong class="float-right text-slate-800"><?= escape((string) $attendanceSummary['late']) ?></strong></p>
                     <p><span class="mr-2 inline-block h-2 w-2 rounded-full bg-red-500"></span><span class="text-slate-500">Absent</span><strong class="float-right text-slate-800"><?= escape((string) $attendanceSummary['absent']) ?></strong></p>
-                    <p><span class="mr-2 inline-block h-2 w-2 rounded-full bg-violet-500"></span><span class="text-slate-500">Excused</span><strong class="float-right text-slate-800"><?= escape((string) $attendanceSummary['excused']) ?></strong></p>
                     <p><span class="mr-2 inline-block h-2 w-2 rounded-full bg-slate-300"></span><span class="text-slate-500">Unrecorded</span><strong class="float-right text-slate-800"><?= escape((string) $attendanceSummary['unrecorded']) ?></strong></p>
                 </div>
             </div>

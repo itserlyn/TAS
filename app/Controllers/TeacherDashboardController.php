@@ -46,7 +46,6 @@ final class TeacherDashboardController extends Controller
                 'present' => $presentCount,
                 'late' => $lateCount,
                 'absent' => (int) ($attendance['absent_count'] ?? 0),
-                'excused' => (int) ($attendance['excused_count'] ?? 0),
                 'unrecorded' => max(0, $totalStudents - $recordedStudents),
                 'percentage' => $totalStudents === 0 ? 0 : (int) round(($recordedStudents / $totalStudents) * 100),
             ],

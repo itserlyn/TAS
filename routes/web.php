@@ -56,7 +56,8 @@ return static function (Router $router): void {
     ))->index(), $teacher, 'teacher.dashboard');
 
     $router->get('/teacher/sections', static fn (): Response => (new TeacherPagesController(
-        new TeacherDashboardRepository(Database::getConnection())
+        new TeacherDashboardRepository(Database::getConnection()),
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
     ))->sections(), $teacher, 'teacher.sections');
     $router->get('/teacher/sections/create', static fn (): Response => (new SectionController(
         new SectionService(static fn (): SectionRepository => new SectionRepository(Database::getConnection()))
@@ -64,6 +65,12 @@ return static function (Router $router): void {
     $router->post('/teacher/sections', static fn (Request $request): Response => (new SectionController(
         new SectionService(static fn (): SectionRepository => new SectionRepository(Database::getConnection()))
     ))->store($request), [...$teacher, ...$csrf], 'teacher.sections.store');
+    $router->get('/teacher/sections/{section}/edit', static fn (Request $request): Response => (new SectionController(
+        new SectionService(static fn (): SectionRepository => new SectionRepository(Database::getConnection()))
+    ))->editForm($request), $teacher, 'teacher.sections.edit');
+    $router->put('/teacher/sections/{section}', static fn (Request $request): Response => (new SectionController(
+        new SectionService(static fn (): SectionRepository => new SectionRepository(Database::getConnection()))
+    ))->update($request), [...$teacher, ...$csrf], 'teacher.sections.update');
     $router->get('/teacher/sections/{section}', static fn (Request $request): Response => (new StudentController(
         new StudentService(static fn (): StudentRepository => new StudentRepository(Database::getConnection())),
         new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
@@ -94,20 +101,31 @@ return static function (Router $router): void {
     $router->post('/teacher/students/{student}/attendance', static fn (Request $request): Response => (new AttendanceController(
         new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
     ))->save($request), [...$teacher, ...$csrf], 'teacher.attendance.student.save');
+    $router->delete('/teacher/students/{student}/attendance', static fn (Request $request): Response => (new AttendanceController(
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
+    ))->delete($request), [...$teacher, ...$csrf], 'teacher.attendance.student.delete');
+    $router->get('/teacher/students/{student}/attendance/history', static fn (Request $request): Response => (new AttendanceController(
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
+    ))->history($request), $teacher, 'teacher.attendance.student.history');
     $router->get('/teacher/attendance', static fn (Request $request): Response => (new TeacherPagesController(
-        new TeacherDashboardRepository(Database::getConnection())
+        new TeacherDashboardRepository(Database::getConnection()),
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
     ))->attendance($request), $teacher, 'teacher.attendance');
-    $router->get('/teacher/summary', static fn (): Response => (new TeacherPagesController(
-        new TeacherDashboardRepository(Database::getConnection())
-    ))->summary(), $teacher, 'teacher.summary');
+    $router->get('/teacher/summary', static fn (Request $request): Response => (new TeacherPagesController(
+        new TeacherDashboardRepository(Database::getConnection()),
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
+    ))->summary($request), $teacher, 'teacher.summary');
     $router->get('/teacher/announcements', static fn (): Response => (new TeacherPagesController(
-        new TeacherDashboardRepository(Database::getConnection())
+        new TeacherDashboardRepository(Database::getConnection()),
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
     ))->announcements(), $teacher, 'teacher.announcements');
     $router->get('/teacher/profile', static fn (): Response => (new TeacherPagesController(
-        new TeacherDashboardRepository(Database::getConnection())
+        new TeacherDashboardRepository(Database::getConnection()),
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
     ))->profile(), $teacher, 'teacher.profile');
     $router->get('/teacher/profile/password', static fn (): Response => (new TeacherPagesController(
-        new TeacherDashboardRepository(Database::getConnection())
+        new TeacherDashboardRepository(Database::getConnection()),
+        new AttendanceService(static fn (): AttendanceRepository => new AttendanceRepository(Database::getConnection()))
     ))->password(), $teacher, 'teacher.profile.password');
 
     $router->get('/admin/dashboard', static fn (): Response => (new AdminPagesController(

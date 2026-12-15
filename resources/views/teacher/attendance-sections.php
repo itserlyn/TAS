@@ -8,19 +8,30 @@ $pageTitle = 'Attendance';
 $activePage = 'attendance';
 $sections = $sections ?? [];
 ?>
-<div><p class="text-sm text-slate-500"><?= escape(date('l, F j, Y')) ?></p><h1 class="mt-1 font-[Manrope] text-3xl font-extrabold tracking-tight text-slate-950">Attendance</h1><p class="mt-2 text-sm text-slate-500">Choose one of your sections to review or update today's student records.</p></div>
+<div>
+    <p class="text-xs font-semibold uppercase tracking-wide text-blue-600"><?= escape(date('l, F j, Y')) ?></p>
+    <h1 class="page-heading mt-1">Attendance</h1>
+    <p class="page-description">Choose a section to review or update today's student records.</p>
+</div>
 <?php if ($sections === []): ?>
     <div class="mt-7"><?= View::component('empty-state', ['title' => 'No sections yet', 'message' => 'Create a section before managing student attendance.']) ?></div>
 <?php else: ?>
-    <div class="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div class="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <?php foreach ($sections as $section): ?>
-            <article class="surface-card p-5 transition duration-200 hover:-translate-y-1 hover:shadow-lg">
-                <span class="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700"><?= escape($section['grade_level']) ?></span>
-                <h2 class="mt-4 font-[Manrope] text-xl font-bold text-slate-900"><?= escape($section['section_name']) ?></h2>
-                <p class="mt-1 text-sm text-slate-500"><?= escape($section['subject']) ?></p>
-                <p class="mt-4 text-xs text-slate-500"><?= escape($section['day_of_week']) ?> · <?= escape(substr($section['start_time'], 0, 5)) ?>–<?= escape(substr($section['end_time'], 0, 5)) ?></p>
-                <p class="mt-2 text-xs text-slate-500"><?= escape((string) $section['student_count']) ?> students</p>
-                <a class="btn-primary mt-5 w-full py-2" href="<?= escape(url('/teacher/sections/' . $section['id'])) ?>">Open student attendance <span aria-hidden="true">→</span></a>
+            <article class="surface-card p-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <span class="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700"><?= escape($section['grade_level']) ?></span>
+                        <h2 class="mt-3 font-[Manrope] text-lg font-bold text-slate-900"><?= escape($section['section_name']) ?></h2>
+                        <p class="mt-0.5 text-sm text-slate-500"><?= escape($section['subject']) ?></p>
+                    </div>
+                    <span class="text-xs font-semibold text-slate-400"><?= escape((string) $section['student_count']) ?> students</span>
+                </div>
+                <div class="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                    <div><p class="info-label">Schedule</p><p class="mt-1 font-medium text-slate-700"><?= escape($section['day_of_week']) ?> · <?= escape(substr($section['start_time'], 0, 5)) ?>–<?= escape(substr($section['end_time'], 0, 5)) ?></p></div>
+                    <div><p class="info-label">Duration</p><p class="mt-1 font-medium text-slate-700"><?= escape(date('M j', strtotime($section['start_date']))) ?>–<?= escape(date('M j, Y', strtotime($section['end_date']))) ?></p></div>
+                </div>
+                <a class="btn-primary mt-4 w-full" href="<?= escape(url('/teacher/sections/' . $section['id'])) ?>">Open student attendance <span aria-hidden="true">→</span></a>
             </article>
         <?php endforeach; ?>
     </div>
